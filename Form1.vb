@@ -1,5 +1,4 @@
-﻿Imports System.Diagnostics
-Imports System.IO
+﻿Imports System.IO
 
 ''' <summary>
 ''' Shell aplikasi: sidebar navigasi, area konten, dan riwayat navigasi bertingkat.
@@ -9,6 +8,7 @@ Public Class Form1
     Private ReadOnly _contentHost As Panel
     Private ReadOnly _navButtons As New Dictionary(Of String, RoundedButton)()
     Private ReadOnly _navStack As New Stack(Of PageBase)()
+    Private ReadOnly _statusLabel As ToolStripStatusLabel
 
     Private _currentPage As PageBase
     Private _activeNav As String = ""
@@ -31,10 +31,22 @@ Public Class Form1
 
         Dim sidebar = BuildSidebar()
 
+        _statusLabel = New ToolStripStatusLabel("Siap")
+        Dim status As New StatusStrip With {
+            .BackColor = Color.White,
+            .SizingGrip = False
+        }
+        status.Items.Add(_statusLabel)
+
         Controls.Add(_contentHost)
         Controls.Add(sidebar)
+        Controls.Add(status)
 
-        ShowRoot(New DashboardPage(), "beranda")
+        ShowRoot(New DashboardPage(AddressOf SetStatus), "beranda")
+    End Sub
+
+    Private Sub SetStatus(message As String)
+        _statusLabel.Text = message
     End Sub
 
     Private Function BuildSidebar() As Panel
@@ -92,6 +104,7 @@ Public Class Form1
         nav.Controls.Add(CreateNavButton("Jurusan", "jurusan"))
         nav.Controls.Add(CreateNavButton("Program Studi", "prodi"))
         nav.Controls.Add(CreateNavButton("Mahasiswa", "mahasiswa"))
+        nav.Controls.Add(CreateNavButton("Impor Data", "impor"))
         nav.Controls.Add(CreateActionButton("Ekspor Laporan", AddressOf HandleExportReport))
 
         layout.Controls.Add(nav, 0, 1)
@@ -176,7 +189,9 @@ Public Class Form1
             End If
 
             Try
+                SetStatus("Mengekspor laporan...")
                 ExportReport(outputPath)
+                SetStatus("Ekspor selesai: " & outputPath)
                 MessageBox.Show(
                     Me,
                     "Laporan berhasil diekspor:" & Environment.NewLine & outputPath,
@@ -184,6 +199,7 @@ Public Class Form1
                     MessageBoxButtons.OK,
                     MessageBoxIcon.Information)
             Catch ex As Exception
+                SetStatus("Ekspor gagal.")
                 MessageBox.Show(
                     Me,
                     "Gagal mengekspor laporan:" & Environment.NewLine & ex.Message,
@@ -201,71 +217,11 @@ Public Class Form1
             Throw New FileNotFoundException("Script ekspor laporan tidak ditemukan.", script)
         End If
 
-        Dim python = FindPython()
-        If String.IsNullOrEmpty(python) Then
-            Throw New InvalidOperationException(
-                "Python tidak ditemukan di PATH. Pasang Python 3 lalu jalankan ulang aplikasi.")
+        PythonRunner.Run(script, "--csv " & PythonRunner.Quote(outputPath), root)
+        If Not File.Exists(outputPath) Then
+            Throw New InvalidOperationException("Script selesai, tetapi file laporan tidak terbentuk.")
         End If
-
-        Dim info As New ProcessStartInfo With {
-            .FileName = python,
-            .Arguments = Quote(script) & " --csv " & Quote(outputPath),
-            .WorkingDirectory = root,
-            .UseShellExecute = False,
-            .CreateNoWindow = True,
-            .RedirectStandardOutput = True,
-            .RedirectStandardError = True
-        }
-
-        Using proc = Process.Start(info)
-            If proc Is Nothing Then
-                Throw New InvalidOperationException("Python tidak dapat dijalankan.")
-            End If
-
-            Dim stdout = proc.StandardOutput.ReadToEndAsync()
-            Dim stderr = proc.StandardError.ReadToEndAsync()
-            proc.WaitForExit()
-
-            Dim output = stdout.Result
-            Dim errorText = stderr.Result
-            If proc.ExitCode <> 0 Then
-                Dim pesan = If(String.IsNullOrWhiteSpace(errorText), output, errorText)
-                Throw New InvalidOperationException(pesan.Trim())
-            End If
-            If Not File.Exists(outputPath) Then
-                Throw New InvalidOperationException("Script selesai, tetapi file laporan tidak terbentuk.")
-            End If
-        End Using
     End Sub
-
-    Private Function FindPython() As String
-        For Each candidate In {"python", "python3", "py"}
-            Try
-                Dim info As New ProcessStartInfo With {
-                    .FileName = candidate,
-                    .Arguments = "--version",
-                    .UseShellExecute = False,
-                    .CreateNoWindow = True,
-                    .RedirectStandardOutput = True,
-                    .RedirectStandardError = True
-                }
-                Using proc = Process.Start(info)
-                    If proc IsNot Nothing AndAlso
-                       proc.WaitForExit(5000) AndAlso
-                       proc.ExitCode = 0 Then
-                        Return candidate
-                    End If
-                End Using
-            Catch
-            End Try
-        Next
-        Return Nothing
-    End Function
-
-    Private Function Quote(value As String) As String
-        Dim q = ChrW(34).ToString()
-        Return q & value.Replace(q, q & q) & q
-    End Function
 
     Private Function CreatePage(key As String) As PageBase
         Select Case key
@@ -281,8 +237,10 @@ Public Class Form1
                 Return New ProdiPage()
             Case "mahasiswa"
                 Return New MahasiswaPage()
+            Case "impor"
+                Return New ImportPage()
             Case Else
-                Return New DashboardPage()
+                Return New DashboardPage(AddressOf SetStatus)
         End Select
     End Function
 

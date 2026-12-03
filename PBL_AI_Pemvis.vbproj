@@ -206,6 +206,8 @@
       <SubType>Form</SubType>
     </Compile>
     <Compile Include="ConnectionHandler.vb" />
+    <Compile Include="CsvImport.vb" />
+    <Compile Include="PythonRunner.vb" />
     <Compile Include="UI\Theme.vb" />
     <Compile Include="UI\Controls.vb">
       <SubType>Component</SubType>
@@ -235,6 +237,9 @@
       <SubType>UserControl</SubType>
     </Compile>
     <Compile Include="Pages\MahasiswaPage.vb">
+      <SubType>UserControl</SubType>
+    </Compile>
+    <Compile Include="Pages\ImportPage.vb">
       <SubType>UserControl</SubType>
     </Compile>
     <Compile Include="Pages\MahasiswaDetailPage.vb">

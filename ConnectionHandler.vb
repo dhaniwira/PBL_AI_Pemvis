@@ -87,6 +87,22 @@ Public Class ConnectionHandler
         Return Nothing
     End Function
 
+    ''' <summary>Mengambil hasil SELECT sebagai DataTable.</summary>
+    Public Shared Function GetTable(sql As String,
+                                    ParamArray parameters() As SqlParameter) As DataTable
+        Dim table As New DataTable()
+
+        Using conn As SqlConnection = OpenConnection()
+            Using cmd As SqlCommand = BuildCommand(conn, sql, parameters)
+                Using adapter As New SqlDataAdapter(cmd)
+                    adapter.Fill(table)
+                End Using
+            End Using
+        End Using
+
+        Return table
+    End Function
+
     ''' <summary>Membaca kolom DECIMAL yang boleh bernilai NULL.</summary>
     Public Shared Function ReadDecimal(reader As SqlDataReader, namaKolom As String) As Decimal?
         If reader.IsDBNull(reader.GetOrdinal(namaKolom)) Then

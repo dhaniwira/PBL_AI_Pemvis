@@ -1,12 +1,15 @@
-''' <summary>Halaman beranda dengan ringkasan jumlah data.</summary>
+Imports System.IO
+
 Public Class DashboardPage
     Inherits PageBase
 
-    Private ReadOnly _errorLabel As Label
-    Private _loadError As String = ""
+    Private ReadOnly _status As Action(Of String)
+    Private ReadOnly _dataCard As DataGridCard
+    Private _running As Boolean
 
-    Public Sub New()
-        MyBase.New("Beranda", "Ringkasan data Sistem Informasi Akademik PVAI.")
+    Public Sub New(status As Action(Of String))
+        MyBase.New("Beranda", "Ringkasan data dan hasil perhitungan fuzzy.")
+        _status = status
 
         Dim root As New TableLayoutPanel With {
             .Dock = DockStyle.Fill,
@@ -32,68 +35,104 @@ Public Class DashboardPage
             stats.Controls.Add(CreateStatCard("Mata Kuliah", MataKuliah.All().Count.ToString(), Color.FromArgb(217, 119, 6)))
             stats.Controls.Add(CreateStatCard("Jenjang", Jenjang.All().Count.ToString(), Color.FromArgb(124, 58, 237)))
         Catch ex As Exception
-            _loadError = "Gagal memuat ringkasan data: " & ex.Message
             stats.Controls.Add(CreateStatCard("Data", "-", Theme.Danger))
         End Try
 
         root.Controls.Add(stats, 0, 0)
 
-        Dim welcome As New RoundedPanel With {
-            .Dock = DockStyle.Fill,
-            .Padding = New Padding(28, 24, 28, 24),
-            .Margin = New Padding(0, 4, 0, 0)
-        }
-
-        Dim welcomeLayout As New TableLayoutPanel With {
-            .Dock = DockStyle.Fill,
-            .ColumnCount = 1,
-            .RowCount = 5,
-            .BackColor = Color.Transparent
-        }
-        welcomeLayout.ColumnStyles.Add(New ColumnStyle(SizeType.Percent, 100))
-        For i As Integer = 0 To 4
-            welcomeLayout.RowStyles.Add(New RowStyle(SizeType.AutoSize))
-        Next
-
-        Dim lblTitle = Theme.MakeLabel("Selamat datang di PVAI", 16, FontStyle.Bold)
-        lblTitle.Margin = New Padding(0, 0, 0, 8)
-        welcomeLayout.Controls.Add(lblTitle, 0, 0)
-
-        Dim lblDesc = Theme.MakeLabel(
-            "Aplikasi ini mengelola data akademik mulai dari jenjang, tahun akademik, mata kuliah, " &
-            "jurusan, program studi, sampai mahasiswa beserta riwayat studi dan nilainya.",
-            9.75)
-        lblDesc.ForeColor = Theme.TextMuted
-        lblDesc.Margin = New Padding(0, 0, 0, 20)
-        lblDesc.MaximumSize = New Size(780, 0)
-        welcomeLayout.Controls.Add(lblDesc, 0, 1)
-
-        Dim lblGuideTitle = Theme.MakeLabel("Cara menggunakan", 11, FontStyle.Bold)
-        lblGuideTitle.Margin = New Padding(0, 0, 0, 10)
-        welcomeLayout.Controls.Add(lblGuideTitle, 0, 2)
-
-        Dim guide As New Label With {
-            .Text = "1.  Pilih menu di sidebar untuk membuka halaman data." & Environment.NewLine &
-                    "2.  Gunakan tombol Tambah, Ubah, dan Hapus pada form di sisi kiri." & Environment.NewLine &
-                    "3.  Klik dua kali baris tabel atau tombol Detail untuk membuka halaman bertingkat." & Environment.NewLine &
-                    "     Prodi -> Mata Kuliah Prodi, Mahasiswa -> Riwayat Studi -> Nilai Mata Kuliah.",
-            .AutoSize = True,
-            .Font = Theme.MakeFont(9.75),
-            .ForeColor = Theme.TextDark,
-            .BackColor = Color.Transparent,
-            .Margin = New Padding(0, 0, 0, 14)
-        }
-        welcomeLayout.Controls.Add(guide, 0, 3)
-
-        _errorLabel = Theme.MakeLabel(_loadError, 8.75)
-        _errorLabel.ForeColor = Theme.Danger
-        _errorLabel.Margin = New Padding(0, 4, 0, 0)
-        welcomeLayout.Controls.Add(_errorLabel, 0, 4)
-
-        welcome.Controls.Add(welcomeLayout)
-        root.Controls.Add(welcome, 0, 1)
+        _dataCard = New DataGridCard("Hasil Perhitungan Fuzzy")
+        _dataCard.Margin = New Padding(0, 4, 0, 0)
+        Theme.AddColumn(_dataCard.Grid, "Nim", "NIM", 18)
+        Theme.AddColumn(_dataCard.Grid, "Nama", "Nama", 34)
+        Theme.AddColumn(_dataCard.Grid, "Akademik", "Z Akademik", 14, True, "0.00")
+        Theme.AddColumn(_dataCard.Grid, "Kehadiran", "Z Kehadiran", 14, True, "0.00")
+        Theme.AddColumn(_dataCard.Grid, "Administrasi", "Z Administrasi", 14, True, "0.00")
+        Theme.AddColumn(_dataCard.Grid, "Skor", "Skor Akhir", 13, True, "0.00")
+        Theme.AddColumn(_dataCard.Grid, "Profil", "Profil", 18)
+        Theme.AddColumn(_dataCard.Grid, "Dihitung", "Dihitung", 22)
+        _dataCard.AddAction("Hitung", AddressOf HandleHitung)
+        AddHandler _dataCard.Grid.CellFormatting, AddressOf HandleCellFormatting
+        root.Controls.Add(_dataCard, 0, 1)
 
         ContentHost.Controls.Add(root)
+        LoadResults()
+    End Sub
+
+    Private Sub LoadResults()
+        Try
+            Dim table = ConnectionHandler.GetTable(
+                "SELECT nim AS Nim, nama AS Nama, skor_akademik AS Akademik, " &
+                "skor_kehadiran AS Kehadiran, skor_administrasi AS Administrasi, " &
+                "skor_akhir AS Skor, profil AS Profil, " &
+                "CONVERT(VARCHAR(19), dihitung_pada, 120) AS Dihitung " &
+                "FROM hasil_fuzzy ORDER BY skor_akhir DESC, nim")
+            _dataCard.BindData(table)
+        Catch ex As Exception
+            Dim empty As New DataTable()
+            empty.Columns.Add("Nim", GetType(String))
+            empty.Columns.Add("Nama", GetType(String))
+            empty.Columns.Add("Akademik", GetType(Decimal))
+            empty.Columns.Add("Kehadiran", GetType(Decimal))
+            empty.Columns.Add("Administrasi", GetType(Decimal))
+            empty.Columns.Add("Skor", GetType(Decimal))
+            empty.Columns.Add("Profil", GetType(String))
+            empty.Columns.Add("Dihitung", GetType(String))
+            _dataCard.BindData(empty)
+            _status("Tabel hasil belum tersedia. Klik Hitung.")
+        End Try
+    End Sub
+
+    Private Sub HandleCellFormatting(sender As Object, e As DataGridViewCellFormattingEventArgs)
+        If e.RowIndex < 0 OrElse e.RowIndex >= _dataCard.Grid.Rows.Count Then Return
+
+        Dim profil = Convert.ToString(_dataCard.Grid.Rows(e.RowIndex).Cells("Profil").Value)
+        Select Case profil
+            Case "AMAN"
+                e.CellStyle.BackColor = Color.FromArgb(220, 252, 231)
+                e.CellStyle.SelectionBackColor = Color.FromArgb(187, 247, 208)
+            Case "RENDAH"
+                e.CellStyle.BackColor = Color.FromArgb(254, 249, 195)
+                e.CellStyle.SelectionBackColor = Color.FromArgb(253, 240, 138)
+            Case "SEDANG"
+                e.CellStyle.BackColor = Color.FromArgb(255, 237, 213)
+                e.CellStyle.SelectionBackColor = Color.FromArgb(254, 215, 170)
+            Case "TINGGI"
+                e.CellStyle.BackColor = Color.FromArgb(254, 226, 226)
+                e.CellStyle.SelectionBackColor = Color.FromArgb(254, 202, 202)
+            Case Else
+                e.CellStyle.BackColor = Color.FromArgb(241, 245, 249)
+                e.CellStyle.SelectionBackColor = Color.FromArgb(226, 232, 240)
+        End Select
+        e.CellStyle.ForeColor = Theme.TextDark
+    End Sub
+
+    Private Sub HandleHitung(sender As Object, e As EventArgs)
+        If _running Then Return
+        _running = True
+        _dataCard.ActionButton.Enabled = False
+        Cursor = Cursors.WaitCursor
+        _status("Menghitung fuzzy...")
+        Application.DoEvents()
+
+        Try
+            Dim root = Path.GetFullPath(Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "..\.."))
+            Dim script = Path.Combine(root, "inference", "main.py")
+            _status("Menghitung dan menyimpan hasil...")
+            Application.DoEvents()
+            PythonRunner.Run(script, "--save", root)
+            _status("Memuat hasil perhitungan...")
+            Application.DoEvents()
+            LoadResults()
+            _status("Perhitungan selesai. " & _dataCard.Grid.Rows.Count.ToString() & " mahasiswa.")
+        Catch ex As Exception
+            _status("Perhitungan gagal.")
+            MessageBox.Show(Me, "Perhitungan fuzzy gagal:" & Environment.NewLine & ex.Message,
+                            "Hitung Fuzzy", MessageBoxButtons.OK, MessageBoxIcon.Error)
+        Finally
+            Cursor = Cursors.Default
+            _running = False
+            _dataCard.ActionButton.Enabled = True
+        End Try
     End Sub
 
     Private Function CreateStatCard(title As String, value As String, accent As Color) As RoundedPanel
