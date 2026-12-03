@@ -1,0 +1,136 @@
+﻿kode,nama,semester,kategori,sks
+TIK101,Pendidikan Agama,1,MPK,2
+TIK102,Pancasila,1,MPK,2
+TIK103,Bahasa Indonesia,1,MPK,2
+TIK104,Kewarganegaraan,1,MPK,2
+TIK105,Bahasa Inggris untuk TIK,1,UMUM,2
+TIK106,Matematika Diskrit,1,UMUM,2
+TIK107,Pengantar Teknologi Informasi & Komunikasi,1,MKKU,2
+TIK108,Algoritma & Pemrograman,1,MKKU,2
+TIK109,Teknologi Multimedia,1,MKKU,2
+TIK110,Sistem Operasi,1,MKKU,2
+TIK111,Organisasi & Arsitektur Komputer,1,MKKU,2
+TIK112,Piranti Komputer,1,MKKU,2
+TIK113,Jaringan Komputer,1,MKKU,2
+TIK114,Pengantar Desain Komunikasi Visual,1,MKKU,2
+TIK115,Pengantar Jaringan Komputer,1,MKKU,3
+TIK116,Pengantar Multimedia,1,MKKU,3
+TIK201,Pendidikan Agama (Genap),2,MPK,2
+TIK202,Pancasila (Genap),2,MPK,2
+TIK203,Kepemimpinan & Pengembangan Karakter,2,UMUM,2
+TIK204,English for IT Professional,2,UMUM,2
+TIK205,Etika dan Hukum TIK,2,UMUM,2
+TIK206,Aljabar Linier,2,UMUM,2
+TIK207,Aljabar Linear Geometrik,2,UMUM,2
+TIK208,Algoritma & Struktur Data,2,MKKU,2
+TIK209,Sistem Basis Data,2,MKKU,2
+TIK210,Pemrograman Berorientasi Objek,2,MKKU,2
+TIK211,Pemrograman Web Dasar,2,MKKU,2
+TIK212,Rekayasa Perangkat Lunak,2,MKKU,2
+TIK213,Sistem Informasi Manajemen,2,MKKU,2
+TIK214,Jaringan Komputer (Genap),2,MKKU,2
+TIK215,Teknik Digital,2,MKKU,2
+TIK216,Jaringan Komputer Lanjut,2,MKKU,2
+TIK217,Interaksi Manusia dan Komputer,2,MKKU,2
+TIK218,Multimedia Lanjut,2,MKKU,3
+TIK219,Struktur Data,2,MKKU,2
+TIK220,Prinsip dan Desain Animasi,2,MKKU,2
+TIK221,Desain UI/UX (TMD),2,MKKU,3
+TIK222,Sistem Basis Data (TMD),2,MKKU,3
+TIK223,Menggambar,2,MKKU,3
+TIK224,Desain Komunikasi Visual Lanjut,2,MKKU,2
+TIK301,Bahasa Indonesia (Sem 3),3,MPK,2
+TIK302,Kewarganegaraan (Sem 3),3,MPK,2
+TIK303,Metode Numerik,3,UMUM,2
+TIK304,English for IT Professional (Sem 3),3,UMUM,2
+TIK305,Hukum dan Etika,3,UMUM,2
+TIK306,Kewirausahaan Bidang TIK,3,UMUM,2
+TIK307,Desain UI/UX,3,MKKU,2
+TIK308,Manajemen Proyek TIK,3,MKKU,2
+TIK309,Analisis dan Desain Sistem Informasi,3,MKKU,2
+TIK310,Pemrograman Visual,3,MKKU,2
+TIK311,Pemrograman Basis Data,3,MKKU,2
+TIK312,Kecerdasan Buatan,3,MKKU,2
+TIK313,Grafika Komputer,3,MKKU,2
+TIK314,Sistem Terdistribusi,3,MKKU,2
+TIK315,Pemrograman Web Lanjut,3,MKKU,2
+TIK316,"Pemrograman Web (Front, Back End)",3,MKKU,2
+TIK317,Sistem Embedded,3,MKKU,3
+TIK318,Organisasi dan Arsitektur Komputer (Sem 3),3,MKKU,2
+TIK319,Pemrograman Berorientasi Objek (Sem 3),3,MKKU,2
+TIK320,Infrastruktur Jaringan / Perutean dan Penyambungan,3,MKKU,2
+TIK321,Keamanan Komputer,3,MKKU,2
+TIK322,Rekayasa Perangkat Lunak (Sem 3),3,MKKU,2
+TIK323,Rekayasa Perangkat Lunak Multimedia,3,MKKU,2
+TIK324,Pemodelan 3D,3,MKKU,3
+TIK325,Desain Web,3,MKKU,2
+TIK326,Sistem Operasi (Sem 3),3,MKKU,2
+TIK327,Perancangan dan Pengembangan Game,3,MKKU,2
+TIK401,Statistika dan Probabilitas,4,UMUM,2
+TIK402,Etika dan Hukum TIK (Sem 4),4,UMUM,2
+TIK403,Kewirausahaan Bidang TIK (Sem 4),4,UMUM,2
+TIK404,Metode Penelitian,4,UMUM,2
+TIK405,Bahasa Inggris untuk Komunikasi,4,UMUM,2
+TIK406,Metode Statistika,4,UMUM,2
+TIK407,Cloud Computing,4,MKKU,2
+TIK408,Sistem Pendukung Keputusan,4,MKKU,2
+TIK409,Mobile Computing,4,MKKU,2
+TIK410,Pengolahan Citra Digital,4,MKKU,2
+TIK411,Software Quality Assurance,4,MKKU,2
+TIK412,Mobile Programming,4,MKKU,2
+TIK413,Keamanan Informasi,4,MKKU,2
+TIK414,Framework Programming,4,MKKU,2
+TIK415,Teknologi Nirkabel,4,MKKU,2
+TIK416,Keamanan Sistem Informasi,4,MKKU,2
+TIK417,Teknologi Virtualisasi,4,MKKU,2
+TIK418,Pemrograman Perangkat Jaringan,4,MKKU,2
+TIK419,Wireless Sensor Network,4,MKKU,2
+TIK420,Kriptografi,4,MKKU,2
+TIK421,Jaringan Server,4,MKKU,2
+TIK422,Manajemen Proyek Multimedia,4,MKKU,2
+TIK423,Pemrograman Game 2D,4,MKKU,3
+TIK424,Teknik Audio Video,4,MKKU,3
+TIK425,Pemrograman Web,4,MKKU,2
+TIK426,Multimedia Authoring & Scripting,4,MKKU,3
+TIK427,Animasi 3D,4,MKKU,3
+TIK501,Etika Profesional,5,UMUM,2
+TIK502,Komunikasi Profesional,5,UMUM,3
+TIK503,Perencanaan Sistem,5,MKKU,3
+TIK504,Dokumentasi Sistem,5,MKKU,3
+TIK505,Requirement Engineering,5,MKKU,3
+TIK506,Implementasi Sistem,5,MKKU,3
+TIK507,Pemodelan Sistem,5,MKKU,3
+TIK508,Dokumentasi Jaringan,5,MKKU,3
+TIK509,Pemodelan Jaringan,5,MKKU,3
+TIK510,Perancangan dan Perencanaan Jaringan,5,MKKU,3
+TIK511,Analisis Permintaan Jaringan,5,MKKU,3
+TIK512,Implementasi Jaringan,5,MKKU,3
+TIK513,Pra Produksi,5,MKKU,3
+TIK514,Produksi,5,MKKU,4
+TIK515,Pengujian dan Evaluasi,5,MKKU,3
+TIK516,Pasca Produksi,5,MKKU,4
+TIK517,Dokumentasi Produk,5,MKKU,2
+TIK601,Metodologi Penelitian (Sem 6),6,UMUM,2
+TIK602,English Proficiency Test Preparation,6,UMUM,2
+TIK603,Kewirausahaan Bidang TIK (Sem 6),6,UMUM,2
+TIK604,Kewirausahaan Multimedia,6,UMUM,2
+TIK605,Machine Learning,6,MKKU,2
+TIK606,Proyek Kekhususan Bidang Teknik Informatika,6,MKKU,2
+TIK607,Natural Language Processing,6,MKKU,2
+TIK608,Internet of Things,6,MKKU,2
+TIK609,Data Mining & Big Data,6,MKKU,2
+TIK610,Keamanan Cloud / Keamanan Cyber,6,MKKU,2
+TIK611,Pemrograman Bergerak,6,MKKU,2
+TIK612,Jaringan VoIP,6,MKKU,2
+TIK613,Proyek Kekhususan Bidang TMJ,6,MKKU,2
+TIK614,Kompresi Data,6,MKKU,2
+TIK615,Jaringan Enterprise,6,MKKU,2
+TIK616,Sistem Terdistribusi (Sem 6),6,MKKU,2
+TIK617,Kecerdasan Buatan untuk Game,6,MKKU,3
+TIK618,Mixed Reality,6,MKKU,2
+TIK619,Project Kekhususan Multimedia,6,MKKU,2
+TIK620,Sistem Embedded Multimedia,6,MKKU,3
+TIK621,Pemrograman Game 3D,6,MKKU,3
+TIK801,Kewarganegaraan (Sem 8),8,MPK,2
+TIK802,Kecerdasan Buatan (Sem 8),8,MKKU,2
+TIK803,English Proficiency Test Preparation (Sem 8),8,UMUM,2
