@@ -36,10 +36,16 @@ def main(argv: list[str] | None = None) -> int:
         default=DEFAULT_REPORT,
         help="Lokasi laporan CSV (default: ./report.csv).",
     )
+    parser.add_argument(
+        "--save",
+        action="store_true",
+        help="Simpan hasil ke tabel hasil_fuzzy di database.",
+    )
     args = parser.parse_args(argv)
 
+    db = Database(args.db, args.server)
     try:
-        results = run(Database(args.db, args.server))
+        results = run(db)
     except (pyodbc.Error, OSError, RuntimeError) as exc:
         print(f"Gagal membaca database: {exc}", file=sys.stderr)
         return 1
@@ -64,6 +70,15 @@ def main(argv: list[str] | None = None) -> int:
         return 1
 
     print(f"\nCSV: {path}")
+
+    if args.save:
+        try:
+            saved = db.save_results(results)
+        except (pyodbc.Error, OSError, RuntimeError) as exc:
+            print(f"Gagal menyimpan hasil: {exc}", file=sys.stderr)
+            return 1
+        print(f"Hasil disimpan ke hasil_fuzzy: {saved} baris.")
+
     return 0
 
 

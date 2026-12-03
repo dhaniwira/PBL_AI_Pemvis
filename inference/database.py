@@ -88,3 +88,58 @@ class Database:
             return [dict(zip(columns, row)) for row in cursor.fetchall()]
         finally:
             conn.close()
+
+    def save_results(self, results: list[dict[str, Any]]) -> int:
+        conn = self.connect()
+        saved = 0
+        try:
+            cursor = conn.cursor()
+            cursor.execute(
+                """
+                IF OBJECT_ID(N'hasil_fuzzy', N'U') IS NULL
+                BEGIN
+                    CREATE TABLE hasil_fuzzy (
+                        id INT IDENTITY(1,1) PRIMARY KEY,
+                        nim VARCHAR(20) NOT NULL,
+                        nama VARCHAR(150) NOT NULL,
+                        skor_akademik DECIMAL(6,2) NULL,
+                        skor_kehadiran DECIMAL(6,2) NULL,
+                        skor_administrasi DECIMAL(6,2) NULL,
+                        skor_akhir DECIMAL(6,2) NULL,
+                        profil VARCHAR(20) NOT NULL,
+                        dihitung_pada DATETIME2 NOT NULL DEFAULT SYSDATETIME()
+                    )
+                END
+                """
+            )
+            for result in results:
+                fitur = result["fitur"]
+                cursor.execute("DELETE FROM hasil_fuzzy WHERE nim = ?", fitur["nim"])
+                cursor.execute(
+                    """
+                    INSERT INTO hasil_fuzzy
+                        (nim, nama, skor_akademik, skor_kehadiran,
+                         skor_administrasi, skor_akhir, profil)
+                    VALUES (?, ?, ?, ?, ?, ?, ?)
+                    """,
+                    (
+                        fitur["nim"],
+                        fitur["nama"],
+                        score_of(result, "akademik"),
+                        score_of(result, "kehadiran"),
+                        score_of(result, "administrasi"),
+                        None if result["skor"] is None else round(result["skor"], 2),
+                        result["profil"],
+                    ),
+                )
+                saved += 1
+        finally:
+            conn.close()
+        return saved
+
+
+def score_of(result: dict[str, Any], name: str) -> float | None:
+    subsystem = result[name]
+    if subsystem is None or subsystem["skor"] is None:
+        return None
+    return round(subsystem["skor"], 2)
