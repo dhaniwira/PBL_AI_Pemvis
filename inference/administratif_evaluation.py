@@ -3,7 +3,7 @@ from __future__ import annotations
 from typing import ClassVar
 
 from inference.membership import Membership
-from inference.subsystem import FuzzySets, Rule, Subsystem, singleton
+from inference.subsystem import FuzzySets, Output, Rule, Subsystem, singleton
 
 SETS: FuzzySets = {
     "status": {
@@ -35,14 +35,14 @@ class Administratif(Subsystem):
 
     def rules(self) -> list[Rule]:
         return [
-            (10, self.aman),
-            (35, self.rendah_cuti),
-            (65, self.sedang_cuti_akademik),
-            (65, self.sedang_sisa_menipis),
-            (95, self.tinggi_mangkir),
-            (95, self.tinggi_mangkir_beruntun),
-            (95, self.tinggi_sisa_kritis),
-            (95, self.tinggi_sisa_habis),
+            (Output.AMAN, self.aman),
+            (Output.RENDAH, self.rendah_cuti),
+            (Output.SEDANG, self.sedang_cuti_akademik),
+            (Output.SEDANG, self.sedang_sisa_menipis),
+            (Output.TINGGI, self.tinggi_mangkir),
+            (Output.TINGGI, self.tinggi_mangkir_beruntun),
+            (Output.TINGGI, self.tinggi_sisa_kritis),
+            (Output.TINGGI, self.tinggi_sisa_habis),
         ]
 
     def aman(self, m, values) -> float:

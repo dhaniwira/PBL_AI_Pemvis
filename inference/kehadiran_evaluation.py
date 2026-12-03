@@ -3,7 +3,7 @@ from __future__ import annotations
 from typing import ClassVar
 
 from inference.membership import Membership
-from inference.subsystem import FuzzySets, Rule, Subsystem
+from inference.subsystem import FuzzySets, Output, Rule, Subsystem
 
 SETS: FuzzySets = {
     "alfa_mk": {
@@ -40,15 +40,15 @@ class Kehadiran(Subsystem):
 
     def rules(self) -> list[Rule]:
         return [
-            (10, self.aman),
-            (35, self.rendah_alfa_sedang),
-            (35, self.rendah_menit_sedang),
-            (35, self.rendah_jam_sedang),
-            (65, self.sedang_menit_banyak),
-            (65, self.sedang_jam_banyak),
-            (95, self.tinggi_alfa_banyak),
-            (95, self.tinggi_menit_kritis),
-            (95, self.tinggi_jam_melebihi),
+            (Output.AMAN, self.aman),
+            (Output.RENDAH, self.rendah_alfa_sedang),
+            (Output.RENDAH, self.rendah_menit_sedang),
+            (Output.RENDAH, self.rendah_jam_sedang),
+            (Output.SEDANG, self.sedang_menit_banyak),
+            (Output.SEDANG, self.sedang_jam_banyak),
+            (Output.TINGGI, self.tinggi_alfa_banyak),
+            (Output.TINGGI, self.tinggi_menit_kritis),
+            (Output.TINGGI, self.tinggi_jam_melebihi),
         ]
 
     def menit_tinggi(self, m) -> float:

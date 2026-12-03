@@ -3,18 +3,13 @@ from __future__ import annotations
 from typing import ClassVar
 
 from inference.membership import Membership
-from inference.subsystem import FuzzySets, Rule, Subsystem, singleton
+from inference.subsystem import FuzzySets, Output, Rule, Subsystem, singleton
 
 SETS: FuzzySets = {
     "ips": {
         "Kurang": (Membership.linear_down, (1.8, 2.0)),
         "Cukup": (Membership.trapezoid, (1.8, 2.0, 2.8, 3.0)),
         "Baik": (Membership.linear_up, (2.8, 3.0)),
-    },
-    "tren_ips": {
-        "Turun Drastis": (Membership.linear_down, (-0.55, -0.5)),
-        "Turun Ringan": (Membership.trapezoid, (-0.55, -0.45, -0.3, -0.25)),
-        "Naik / Stabil": (Membership.linear_up, (-0.3, -0.25)),
     },
     "kualitas_nilai": {
         "Bersih": (Membership.linear_down, (0.5, 1.0)),
@@ -36,21 +31,19 @@ class Akademik(Subsystem):
             return None
         return {
             "ips": self.fitur["ips"],
-            "tren_ips": self.fitur["delta_ips"],
             "kualitas_nilai": self.fitur["penalti"],
             "pengulangan": 1.0 if self.fitur["mengulang"] else 0.0,
         }
 
     def rules(self) -> list[Rule]:
         return [
-            (10, self.aman),
-            (35, self.rendah_nilai_bersih),
-            (35, self.rendah_nilai_toleransi),
-            (65, self.sedang_tren_drastis),
-            (65, self.sedang_penalti_dua),
-            (95, self.tinggi_ips_kurang),
-            (95, self.tinggi_tidak_lulus),
-            (95, self.tinggi_mengulang),
+            (Output.AMAN, self.aman),
+            (Output.RENDAH, self.rendah_nilai_bersih),
+            (Output.RENDAH, self.rendah_nilai_toleransi),
+            (Output.SEDANG, self.sedang_penalti_dua),
+            (Output.TINGGI, self.tinggi_ips_kurang),
+            (Output.TINGGI, self.tinggi_tidak_lulus),
+            (Output.TINGGI, self.tinggi_mengulang),
         ]
 
     def aman(self, m, values) -> float:
@@ -58,27 +51,21 @@ class Akademik(Subsystem):
             m["ips"]["Baik"],
             m["kualitas_nilai"]["Bersih"],
             m["pengulangan"]["Normal"],
-            m["tren_ips"]["Naik / Stabil"],
         )
 
     def rendah_nilai_bersih(self, m, values) -> float:
-        ips_atau_tren = max(m["ips"]["Cukup"], m["tren_ips"]["Turun Ringan"])
         return min(
-            ips_atau_tren,
+            m["ips"]["Cukup"],
             m["kualitas_nilai"]["Bersih"],
             m["pengulangan"]["Normal"],
         )
 
     def rendah_nilai_toleransi(self, m, values) -> float:
-        ips_atau_tren = max(m["ips"]["Cukup"], m["tren_ips"]["Turun Ringan"])
         return min(
-            ips_atau_tren,
+            m["ips"]["Cukup"],
             m["kualitas_nilai"]["Toleransi"],
             m["pengulangan"]["Normal"],
         )
-
-    def sedang_tren_drastis(self, m, values) -> float:
-        return min(m["ips"]["Cukup"], m["tren_ips"]["Turun Drastis"])
 
     def sedang_penalti_dua(self, m, values) -> float:
         if values["kualitas_nilai"] < 2:

@@ -23,7 +23,7 @@ from inference.process_evaluation import (
     infer,
     penalty_features,
 )
-from inference.subsystem import fuzzify_value
+from inference.subsystem import Output, fuzzify_value
 
 
 def _student(**overrides):
@@ -87,7 +87,6 @@ def _fitur(**overrides):
         "masa_studi_maksimal": 14,
         "periode": "2025/2026 GENAP",
         "ips": 3.50,
-        "delta_ips": 0.10,
         "penalti": 0.0,
         "jumlah_d": 0,
         "jumlah_e": 0,
@@ -139,6 +138,9 @@ class TestMembership(unittest.TestCase):
 class TestInference(unittest.TestCase):
     def test_classes(self):
         fitur = _fitur()
+        self.assertEqual(Akademik(fitur).rules()[0][0], Output.AMAN)
+        self.assertEqual(Kehadiran(fitur).rules()[0][0], Output.AMAN)
+        self.assertEqual(Administratif(fitur).rules()[0][0], Output.AMAN)
         self.assertEqual(Akademik(fitur).evaluate()["skor"], 10.0)
         self.assertEqual(Kehadiran(fitur).evaluate()["skor"], 10.0)
         self.assertEqual(Administratif(fitur).evaluate()["skor"], 10.0)
@@ -153,7 +155,7 @@ class TestInference(unittest.TestCase):
         self.assertEqual(result["profil"], AMAN)
 
     def test_akademik_tinggi(self):
-        result = infer(_fitur(ips=1.50, delta_ips=-1.30, penalti=6.0, mengulang=True))
+        result = infer(_fitur(ips=1.50, penalti=6.0, mengulang=True))
         self.assertEqual(result["akademik"]["skor"], 95.0)
         self.assertEqual(result["profil"], TINGGI)
 
@@ -168,16 +170,15 @@ class TestInference(unittest.TestCase):
         self.assertEqual(result["profil"], TINGGI)
 
     def test_penalti_dua_mengaktifkan_aturan_khusus(self):
-        satu = infer(_fitur(ips=2.50, delta_ips=-0.30, penalti=1.0))
+        satu = infer(_fitur(ips=2.50, penalti=1.0))
         self.assertEqual(satu["akademik"]["skor"], 35.0)
-        dua = infer(_fitur(ips=2.50, delta_ips=-0.30, penalti=2.0))
+        dua = infer(_fitur(ips=2.50, penalti=2.0))
         self.assertEqual(dua["akademik"]["skor"], 50.0)
 
     def test_worst_case(self):
         result = infer(
             _fitur(
                 ips=2.50,
-                delta_ips=-0.30,
                 penalti=0.0,
                 max_alfa=12.5,
                 menit=400.0,
@@ -271,7 +272,6 @@ class TestFeatures(unittest.TestCase):
         fitur = build_features([student], riwayat, details)[0]
 
         self.assertAlmostEqual(fitur["ips"], 2.80)
-        self.assertAlmostEqual(fitur["delta_ips"], 0.30)
         self.assertEqual(fitur["jumlah_d"], 2)
         self.assertEqual(fitur["jumlah_e"], 1)
         self.assertEqual(fitur["penalti"], 7.0)

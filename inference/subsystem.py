@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from collections.abc import Callable
+from enum import IntEnum
 from typing import Any, ClassVar
 
 AMAN = "AMAN"
@@ -9,6 +10,14 @@ SEDANG = "SEDANG"
 TINGGI = "TINGGI"
 TIDAK_ADA_DATA = "TIDAK ADA DATA"
 PROFILE = {AMAN: 0, RENDAH: 1, SEDANG: 2, TINGGI: 3}
+
+
+class Output(IntEnum):
+    AMAN = 10
+    RENDAH = 35
+    SEDANG = 65
+    TINGGI = 95
+
 
 MEETINGS = 16
 MINUTES_PER_SKS = 50
@@ -22,7 +31,6 @@ STATUS = {
 
 RANGE = {
     "ips": (0.0, 4.0),
-    "tren_ips": (-4.0, 4.0),
     "kualitas_nilai": (0.0, 10.0),
     "pengulangan": (0.0, 1.0),
     "alfa_mk": (0.0, 100.0),
@@ -34,7 +42,7 @@ RANGE = {
 
 MembershipFn = Callable[..., float]
 FuzzySets = dict[str, dict[str, tuple[MembershipFn, tuple[float, ...]]]]
-Rule = tuple[int, Callable[[dict[str, dict[str, float]], dict[str, float]], float]]
+Rule = tuple[Output, Callable[[dict[str, dict[str, float]], dict[str, float]], float]]
 
 
 def singleton(x: float, value: float) -> float:
@@ -57,7 +65,7 @@ def clamp(value: float) -> float:
     return max(0.0, min(1.0, value))
 
 
-def sugeno(active: list[tuple[float, int]]) -> float | None:
+def sugeno(active: list[tuple[float, Output]]) -> float | None:
     total = sum(alpha for alpha, _ in active)
     if total == 0:
         return None

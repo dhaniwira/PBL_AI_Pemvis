@@ -64,10 +64,8 @@ def history_features(rows: list[dict[str, Any]]) -> dict[str, Any]:
             scores.append(float(value))
 
     if not scores:
-        return {"ips": None, "delta_ips": 0.0}
-    if len(scores) == 1:
-        return {"ips": scores[0], "delta_ips": 0.0}
-    return {"ips": scores[-1], "delta_ips": scores[-1] - scores[-2]}
+        return {"ips": None}
+    return {"ips": scores[-1]}
 
 
 def penalty_features(subjects: list[dict[str, Any]]) -> dict[str, Any]:
@@ -165,7 +163,6 @@ def base_features(student: dict[str, Any]) -> dict[str, Any]:
         "masa_studi_maksimal": maksimal,
         "periode": None,
         "ips": None,
-        "delta_ips": 0.0,
         "penalti": 0.0,
         "jumlah_d": 0,
         "jumlah_e": 0,
