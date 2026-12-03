@@ -188,6 +188,9 @@ Public Class DataGridCard
     Public ReadOnly Property CountLabel As Label
     Public ReadOnly Property ActionButton As RoundedButton
 
+    Private ReadOnly _filter As TextBox
+    Private _source As DataTable
+
     Public Sub New(title As String)
         Dock = DockStyle.Fill
         Padding = New Padding(18, 14, 18, 18)
@@ -204,12 +207,13 @@ Public Class DataGridCard
 
         Dim header As New TableLayoutPanel With {
             .Dock = DockStyle.Fill,
-            .ColumnCount = 2,
+            .ColumnCount = 3,
             .RowCount = 1,
             .BackColor = Color.Transparent,
             .Margin = New Padding(0)
         }
         header.ColumnStyles.Add(New ColumnStyle(SizeType.Percent, 100))
+        header.ColumnStyles.Add(New ColumnStyle(SizeType.AutoSize))
         header.ColumnStyles.Add(New ColumnStyle(SizeType.AutoSize))
 
         Dim left As New FlowLayoutPanel With {
@@ -231,11 +235,31 @@ Public Class DataGridCard
 
         header.Controls.Add(left, 0, 0)
 
+        Dim filterFlow As New FlowLayoutPanel With {
+            .Dock = DockStyle.Fill,
+            .FlowDirection = FlowDirection.LeftToRight,
+            .WrapContents = False,
+            .AutoSize = True,
+            .BackColor = Color.Transparent,
+            .Margin = New Padding(8, 0, 0, 0)
+        }
+        Dim lblFilter = Theme.MakeLabel("Cari", 8.75)
+        lblFilter.ForeColor = Theme.TextMuted
+        lblFilter.Margin = New Padding(0, 9, 4, 0)
+        filterFlow.Controls.Add(lblFilter)
+
+        _filter = Theme.MakeTextBox()
+        _filter.Width = 170
+        _filter.Margin = New Padding(0, 4, 0, 0)
+        AddHandler _filter.TextChanged, AddressOf HandleFilterChanged
+        filterFlow.Controls.Add(_filter)
+        header.Controls.Add(filterFlow, 1, 0)
+
         ActionButton = Theme.PrimaryButton("Detail")
         ActionButton.Visible = False
         ActionButton.Size = New Size(130, 34)
         ActionButton.Margin = New Padding(8, 0, 0, 0)
-        header.Controls.Add(ActionButton, 1, 0)
+        header.Controls.Add(ActionButton, 2, 0)
 
         root.Controls.Add(header, 0, 0)
 
@@ -255,8 +279,38 @@ Public Class DataGridCard
     End Sub
 
     Public Sub BindData(table As DataTable)
-        Grid.DataSource = table
-        CountLabel.Text = table.Rows.Count.ToString() & " data"
+        _source = table
+        ApplyFilter()
+    End Sub
+
+    Private Sub HandleFilterChanged(sender As Object, e As EventArgs)
+        ApplyFilter()
+    End Sub
+
+    Private Sub ApplyFilter()
+        If _source Is Nothing Then Return
+
+        Dim keyword = _filter.Text.Trim()
+        If keyword.Length = 0 Then
+            Grid.DataSource = _source
+            Grid.ClearSelection()
+            CountLabel.Text = _source.Rows.Count.ToString() & " data"
+            Return
+        End If
+
+        Dim filtered = _source.Clone()
+        For Each row As DataRow In _source.Rows
+            For Each column As DataColumn In _source.Columns
+                If Convert.ToString(row(column)).IndexOf(keyword, StringComparison.OrdinalIgnoreCase) >= 0 Then
+                    filtered.ImportRow(row)
+                    Exit For
+                End If
+            Next
+        Next
+
+        Grid.DataSource = filtered
+        Grid.ClearSelection()
+        CountLabel.Text = filtered.Rows.Count.ToString() & " data"
     End Sub
 
 End Class
