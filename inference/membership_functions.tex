@@ -1,0 +1,122 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{amsmath}
+\usepackage{booktabs}
+\usepackage{longtable}
+\usepackage[margin=2.5cm]{geometry}
+
+\title{Fungsi Keanggotaan Fuzzy\\Sistem Profil Risiko Akademik}
+\author{PVAI}
+\date{}
+
+\begin{document}
+\maketitle
+
+\section{Fungsi dasar}
+
+Empat bentuk fungsi keanggotaan yang dipakai:
+
+\begin{align}
+\mu^{\mathrm{up}}_{a,b}(x) &=
+\begin{cases}
+0, & x \le a,\\
+\dfrac{x-a}{b-a}, & a < x < b,\\
+1, & x \ge b,
+\end{cases}
+\\[1em]
+\mu^{\mathrm{down}}_{a,b}(x) &=
+\begin{cases}
+1, & x \le a,\\
+\dfrac{b-x}{b-a}, & a < x < b,\\
+0, & x \ge b,
+\end{cases}
+\\[1em]
+\mu^{\mathrm{tri}}_{a,b,c}(x) &=
+\begin{cases}
+0, & x \le a \text{ atau } x \ge c,\\
+\dfrac{x-a}{b-a}, & a < x < b,\\
+1, & x = b,\\
+\dfrac{c-x}{c-b}, & b < x < c,
+\end{cases}
+\\[1em]
+\mu^{\mathrm{trap}}_{a,b,c,d}(x) &=
+\begin{cases}
+0, & x \le a \text{ atau } x \ge d,\\
+\dfrac{x-a}{b-a}, & a < x < b,\\
+1, & b \le x \le c,\\
+\dfrac{d-x}{d-c}, & c < x < d.
+\end{cases}
+\end{align}
+
+Singleton:
+
+\begin{equation}
+\mu^{\mathrm{sing}}_{p}(x) =
+\begin{cases}
+1, & x = p,\\
+0, & x \ne p.
+\end{cases}
+\end{equation}
+
+\section{Parameter setiap kategorisasi}
+
+Tabel berikut memetakan setiap variabel dan kategori ke bentuk fungsi serta
+parameternya.
+
+\begin{longtable}{p{3.2cm} p{3.2cm} p{2.2cm} p{5.5cm}}
+\toprule
+Variabel & Kategori & Bentuk & Parameter \\
+\midrule
+\endhead
+
+\texttt{ips} & Kurang & down & $(a,b)=(1.8,\ 2.0)$ \\
+\texttt{ips} & Cukup & trap & $(a,b,c,d)=(1.8,\ 2.0,\ 2.8,\ 3.0)$ \\
+\texttt{ips} & Baik & up & $(a,b)=(2.8,\ 3.0)$ \\
+\midrule
+\texttt{kualitas\_nilai} & Bersih & down & $(a,b)=(0.5,\ 1.0)$ \\
+\texttt{kualitas\_nilai} & Toleransi & trap & $(a,b,c,d)=(0.5,\ 1.0,\ 2.0,\ 2.5)$ \\
+\texttt{kualitas\_nilai} & Tidak Lulus & up & $(a,b)=(2.0,\ 3.0)$ \\
+\midrule
+\texttt{pengulangan} & Normal & sing & $p=0$ \\
+\texttt{pengulangan} & Mengulang & sing & $p=1$ \\
+\midrule
+\texttt{alfa\_mk} & Sedikit & down & $(a,b)=(8,\ 10)$ \\
+\texttt{alfa\_mk} & Sedang & trap & $(a,b,c,d)=(8,\ 10,\ 18,\ 20)$ \\
+\texttt{alfa\_mk} & Banyak & up & $(a,b)=(18,\ 20)$ \\
+\midrule
+\texttt{akumulasi\_menit} & Sedikit & down & $(a,b)=(325,\ 375)$ \\
+\texttt{akumulasi\_menit} & Sedang & trap & $(a,b,c,d)=(325,\ 375,\ 700,\ 750)$ \\
+\texttt{akumulasi\_menit} & Banyak (SP I) & trap & $(a,b,c,d)=(700,\ 750,\ 1450,\ 1500)$ \\
+\texttt{akumulasi\_menit} & Kritis (SP II/III/DO) & up & $(a,b)=(1450,\ 1500)$ \\
+\midrule
+\texttt{jam\_gabungan} & Sedikit & down & $(a,b)=(33,\ 38)$ \\
+\texttt{jam\_gabungan} & Sedang & trap & $(a,b,c,d)=(33,\ 38,\ 70,\ 76)$ \\
+\texttt{jam\_gabungan} & Banyak & trap & $(a,b,c,d)=(70,\ 76,\ 108,\ 114)$ \\
+\texttt{jam\_gabungan} & Melebihi Batas & up & $(a,b)=(108,\ 114)$ \\
+\midrule
+\texttt{status} & Aktif Normal & sing & $p=0$ \\
+\texttt{status} & Cuti Non-Akademik & sing & $p=1$ \\
+\texttt{status} & Cuti Akademik & sing & $p=2$ \\
+\texttt{status} & Mangkir 1x & sing & $p=3$ \\
+\texttt{status} & Mangkir Beruntun & sing & $p=4$ \\
+\midrule
+\texttt{sisa\_masa\_studi} & Habis & down & $(a,b)=(0.5,\ 1.0)$ \\
+\texttt{sisa\_masa\_studi} & Kritis & tri & $(a,b,c)=(0.5,\ 1.0,\ 2.0)$ \\
+\texttt{sisa\_masa\_studi} & Menipis & trap & $(a,b,c,d)=(1.5,\ 2.0,\ 3.0,\ 4.0)$ \\
+\texttt{sisa\_masa\_studi} & Longgar & up & $(a,b)=(3.0,\ 4.0)$ \\
+\bottomrule
+\end{longtable}
+
+\section{Catatan}
+
+\begin{itemize}
+  \item Variabel \texttt{delta\_ips} dan \texttt{tren\_ips} tidak dipakai karena
+        tidak ada aturan tertulis yang mengaitkan perubahan IPS dengan risiko
+        akademik.
+  \item Nilai crisp dibatasi ke rentang variabel sebelum fuzzifikasi.
+  \item Definisi ini sama dengan implementasi pada
+        \texttt{inference/*\_evaluation.py}.
+\end{itemize}
+
+\end{document}

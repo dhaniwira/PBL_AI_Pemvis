@@ -9,6 +9,14 @@ Dokumen ini menjelaskan alur lengkap sistem inferensi Fuzzy Sugeno:
 5. klasifikasi tiap sub-sistem,
 6. klasifikasi akhir.
 
+Dokumen pendukung:
+
+- Matriks rules dan relevansi: [`MATRIKS_RULES.md`](MATRIKS_RULES.md)
+- LaTeX fungsi keanggotaan: [`membership_functions.tex`](membership_functions.tex)
+
+`delta_ips` tidak dipakai karena tidak ada aturan tertulis yang mengaitkan
+perubahan IPS dengan risiko akademik.
+
 ## 1. Peta alur
 
 ```text
@@ -104,7 +112,6 @@ Fitur dibentuk oleh `build_one()` di `process_evaluation.py`.
 | Kunci fitur | Sumber | Rumus |
 | :--- | :--- | :--- |
 | `ips` | `riwayat_studi.ips`, fallback `ipk` | Nilai terakhir yang tersedia |
-| `delta_ips` | dua nilai terakhir | `ips_terakhir - ips_sebelumnya` |
 | `penalti` | `detail_mk.nilai_akhir` | Penalti D/E, maksimum 10 |
 | `jumlah_d` | detail MK | Jumlah nilai D |
 | `jumlah_e` | detail MK | Jumlah nilai E |
@@ -186,9 +193,6 @@ Singleton dipakai untuk variabel diskrit seperti status dan pengulangan.
 | `ips` | Kurang | linear down `1.8-2.0` |
 | | Cukup | trapezoid `1.8-2.0-2.8-3.0` |
 | | Baik | linear up `2.8-3.0` |
-| `tren_ips` | Turun Drastis | linear down `-0.55--0.5` |
-| | Turun Ringan | trapezoid `-0.55--0.45--0.3--0.25` |
-| | Naik / Stabil | linear up `-0.3--0.25` |
 | `kualitas_nilai` | Bersih | linear down `0.5-1.0` |
 | | Toleransi | trapezoid `0.5-1.0-2.0-2.5` |
 | | Tidak Lulus | linear up `2.0-3.0` |
@@ -227,9 +231,14 @@ Singleton dipakai untuk variabel diskrit seperti status dan pengulangan.
 
 ## 5. Hirarki dan evaluasi aturan
 
-Aturan tiap sub-sistem berada di `rules()` masing-masing class. Aturan
-**tidak berhenti pada kecocokan pertama**. Semua aturan dievaluasi, lalu
-kontribusinya digabung dengan Sugeno.
+Aturan tiap sub-sistem berada di `rules()` masing-masing class. Setiap aturan
+memakai enum `Output` (`Output.AMAN=10`, `Output.RENDAH=35`,
+`Output.SEDANG=65`, `Output.TINGGI=95`). Matriks lengkap ada di
+[`MATRIKS_RULES.md`](MATRIKS_RULES.md).
+
+Jumlah: 8 variabel input, 4 output Sugeno, 24 rules (7 akademik, 9 kehadiran,
+8 administratif). Aturan **tidak berhenti pada kecocokan pertama**. Semua
+aturan dievaluasi, lalu kontribusinya digabung dengan Sugeno.
 
 Urutan himpunan risiko pada setiap aturan:
 
@@ -257,10 +266,9 @@ kondisi aturan.
 
 | Z | Method | Kondisi |
 | :---: | :--- | :--- |
-| 10 | `aman` | IPS Baik ∧ Nilai Bersih ∧ Tidak Mengulang ∧ Tren Naik/Stabil |
-| 35 | `rendah_nilai_bersih` | (IPS Cukup ∨ Tren Turun Ringan) ∧ Nilai Bersih ∧ Tidak Mengulang |
-| 35 | `rendah_nilai_toleransi` | (IPS Cukup ∨ Tren Turun Ringan) ∧ Nilai Toleransi ∧ Tidak Mengulang |
-| 65 | `sedang_tren_drastis` | IPS Cukup ∧ Tren Turun Drastis |
+| 10 | `aman` | IPS Baik ∧ Nilai Bersih ∧ Tidak Mengulang |
+| 35 | `rendah_nilai_bersih` | IPS Cukup ∧ Nilai Bersih ∧ Tidak Mengulang |
+| 35 | `rendah_nilai_toleransi` | IPS Cukup ∧ Nilai Toleransi ∧ Tidak Mengulang |
 | 65 | `sedang_penalti_dua` | Nilai Toleransi, hanya jika penalti >= 2 |
 | 95 | `tinggi_ips_kurang` | IPS Kurang |
 | 95 | `tinggi_tidak_lulus` | Nilai Tidak Lulus |

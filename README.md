@@ -11,6 +11,7 @@ Rancangan fuzzy ada di
 Panduan modul inferensi ada di [`inference/README.md`](inference/README.md).
 Dokumentasi alur keputusan ada di
 [`inference/DOKUMENTASI_EVALUASI.md`](inference/DOKUMENTASI_EVALUASI.md).
+Matriks rules ada di [`inference/MATRIKS_RULES.md`](inference/MATRIKS_RULES.md).
 
 ---
 
@@ -23,14 +24,20 @@ Dokumentasi alur keputusan ada di
 - CRUD mahasiswa dan riwayat studi per semester.
 - Input nilai akhir, alfa, izin, sakit, dan telat per mata kuliah.
 - Pemetaan mata kuliah ke program studi.
+- Impor mahasiswa, mata kuliah, mapping prodi, dan nilai dari CSV.
+- Filter pencarian pada semua tabel data.
+- Dashboard hasil fuzzy dengan warna baris per profil.
+- Tombol **Hitung** untuk menjalankan inferensi dan menyimpan hasil.
+- Status strip untuk menampilkan state perhitungan.
 - Koneksi database terpusat melalui `ConnectionHandler.vb`.
 - Tombol **Ekspor Laporan** di sidebar untuk menyimpan laporan CSV.
 
 ### Inferensi fuzzy (Python)
 
-- Fuzzifikasi 9 variabel input.
-- Tiga sub-sistem: akademik, kehadiran, administrasi.
-- 25 aturan fuzzy sesuai dokumen desain.
+- Fuzzifikasi 8 variabel input.
+- 4 output Sugeno: AMAN, RENDAH, SEDANG, TINGGI.
+- 3 sub-sistem: akademik, kehadiran, administrasi.
+- 24 aturan fuzzy: 7 akademik, 9 kehadiran, 8 administratif.
 - Defuzzifikasi Sugeno rata-rata terbobot.
 - Agregasi akhir *worst-case priority* (`max`).
 - Ringkasan konsol dan ekspor CSV (default `./report.csv`).
@@ -55,8 +62,10 @@ Dokumentasi alur keputusan ada di
 PBL_AI_Pemvis/
 ├─ PBL_AI_Pemvis.sln
 ├─ PBL_AI_Pemvis.vbproj
-├─ Form1.vb                     # shell aplikasi + sidebar
+├─ Form1.vb                     # shell aplikasi + sidebar + status strip
 ├─ ConnectionHandler.vb         # koneksi database terpusat
+├─ CsvImport.vb                 # parser dan proses impor CSV
+├─ PythonRunner.vb              # pemanggil script Python
 ├─ App.config
 ├─ db.sql                       # skema + data master
 ├─ Database.mdf                 # dibuat lokal, diabaikan git
@@ -79,6 +88,8 @@ PBL_AI_Pemvis/
    ├─ requirements.txt
    ├─ README.md
    ├─ DOKUMENTASI_EVALUASI.md
+   ├─ MATRIKS_RULES.md
+   ├─ membership_functions.tex
    └─ tests/test_evaluation.py
 ```
 
@@ -140,6 +151,51 @@ Integrated Security=True;
 TrustServerCertificate=True
 ```
 
+### Impor data
+
+Menu **Impor Data** di sidebar menyediakan empat impor CSV:
+
+| Impor | Format CSV | Keterangan |
+| :--- | :--- | :--- |
+| Mahasiswa | `nim,nama` | Pilih jurusan dan prodi tujuan. Angkatan diambil dari 2 digit awal NIM. |
+| Mata kuliah | `kode,nama` | Kolom `semester`, `kategori`, `sks` opsional. Default: 1, `UMUM`, 2. |
+| Mapping MK-Prodi | `kode_mk,prodi` | `prodi` dicocokkan dengan nama prodi di database. |
+| Nilai | `nim,na,alfa,izin,sakit,telat` | Pilih tahun akademik, semester, dan mata kuliah prodi. `na` harus 0-100. |
+
+Impor mahasiswa dan mata kuliah bersifat upsert: data dengan NIM/kode yang sama
+diperbarui, data baru ditambahkan. Impor nilai akan membuat riwayat studi
+apabila belum ada, lalu menambah atau memperbarui detail mata kuliah.
+
+Contoh file nilai ada di folder `inference/`. Kolom `alfa`, `izin`, `sakit`,
+dan `telat` boleh kosong dan dianggap 0.
+
+### Hitung fuzzy
+
+Di **Beranda**:
+
+1. Klik **Hitung**.
+2. Status strip menampilkan state: menghitung, menyimpan, memuat hasil.
+3. Hasil disimpan ke tabel `hasil_fuzzy`.
+4. Tabel beranda menampilkan skor dan profil dengan warna baris:
+   - hijau: AMAN
+   - kuning: RENDAH
+   - oranye: SEDANG
+   - merah: TINGGI
+   - abu-abu: TIDAK ADA DATA
+
+Perhitungan memakai `inference/main.py --save`.
+
+### Filter tabel
+
+Semua tabel data memiliki kotak **Cari** di header. Filter mencocokkan teks
+pada seluruh kolom tabel, sehingga:
+
+- tabel mahasiswa bisa dicari berdasarkan NIM dan/atau nama,
+- tabel mata kuliah bisa dicari berdasarkan kode dan/atau nama,
+- tabel hasil fuzzy bisa dicari berdasarkan profil, NIM, atau nama.
+
+Kosongkan kotak **Cari** untuk menampilkan semua data.
+
 ### Ekspor laporan
 
 Tombol **Ekspor Laporan** ada di sidebar, di bawah menu **Mahasiswa**:
@@ -181,6 +237,7 @@ Opsi:
 | `--db PATH` | Lokasi `Database.mdf` lain |
 | `--server NAMA` | Instance SQL Server lain |
 | `--csv PATH` | Lokasi CSV; default `./report.csv` |
+| `--save` | Simpan hasil ke tabel `hasil_fuzzy` |
 
 Dari root proyek:
 
@@ -229,6 +286,7 @@ Membership.trapezoid(x, a, b, c, d)
 | `mk_prodi` | Pemetaan mata kuliah ke prodi |
 | `riwayat_studi` | Periode, semester, mengulang, status, IPS, IPK |
 | `detail_mk` | Nilai akhir, alfa, izin, sakit, telat |
+| `hasil_fuzzy` | Dibuat oleh `--save`; skor dan profil fuzzy untuk Beranda |
 
 ---
 
@@ -237,14 +295,13 @@ Membership.trapezoid(x, a, b, c, d)
 ### Variabel input
 
 1. IPS / IPK
-2. Tren perubahan IPS
-3. Kualitas nilai (penalti D/E)
-4. Riwayat mengulang
-5. Persentase alfa tertinggi per mata kuliah
-6. Akumulasi menit alfa + telat
-7. Total jam ketidakhadiran
-8. Status registrasi
-9. Sisa masa studi
+2. Kualitas nilai (penalti D/E)
+3. Riwayat mengulang
+4. Persentase alfa tertinggi per mata kuliah
+5. Akumulasi menit alfa + telat
+6. Total jam ketidakhadiran
+7. Status registrasi
+8. Sisa masa studi
 
 ### Output Sugeno
 

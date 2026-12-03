@@ -4,6 +4,8 @@ Implementasi Python dari rancangan pada
 [`desain_sistem_fuzzy_sugeno_profil_risiko_akademik_pnj.md`](desain_sistem_fuzzy_sugeno_profil_risiko_akademik_pnj.md).
 
 Alur keputusan lengkap: [`DOKUMENTASI_EVALUASI.md`](DOKUMENTASI_EVALUASI.md).
+Matriks rules dan relevansi: [`MATRIKS_RULES.md`](MATRIKS_RULES.md).
+Rumus fungsi keanggotaan: [`membership_functions.tex`](membership_functions.tex).
 
 Program membaca `../Database.mdf` (SQL Server LocalDB), menghitung tiga
 sub-sistem fuzzy, lalu menulis laporan risiko akademik ke CSV. Profil akhir:
@@ -25,6 +27,8 @@ sub-sistem fuzzy, lalu menulis laporan risiko akademik ke CSV. Profil akhir:
 | `export.py` | Ekspor CSV, default `./report.csv` |
 | `tests/test_evaluation.py` | Unit test membership, aturan, dan fitur |
 | `DOKUMENTASI_EVALUASI.md` | Alur data, hirarki aturan, dan keputusan akhir |
+| `MATRIKS_RULES.md` | Matriks kondisi rules dan relevansi risiko |
+| `membership_functions.tex` | LaTeX fungsi keanggotaan semua kategori |
 | `seed_demo.sql` | Data mahasiswa demo |
 
 ## Prasyarat
@@ -78,6 +82,7 @@ Opsi CLI:
 | `--db PATH` | Lokasi MDF lain; default `../Database.mdf` |
 | `--server NAMA` | Instance SQL Server; default `(LocalDB)\MSSQLLocalDB` |
 | `--csv PATH` | Lokasi CSV; default `./report.csv` |
+| `--save` | Simpan hasil ke tabel `hasil_fuzzy` di database |
 
 Dari root proyek:
 
@@ -88,7 +93,8 @@ python -m inference.main
 ## Alur proses
 
 1. **Main process** (`main.py`) membaca argumen, membuat `Database`, memanggil
-   `evaluation.run`, mencetak ringkasan, lalu memanggil `export.write_csv`.
+   `process_evaluation.run`, mencetak ringkasan, memanggil `export.write_csv`, dan
+   opsional menyimpan hasil ke `hasil_fuzzy` lewat `--save`.
 2. **Database connection** (`database.py`) memilih ODBC driver, mendeteksi
    database yang sudah ter-attach, dan menyediakan `query()`.
 3. **Membership** (`membership.py`) menyediakan fungsi keanggotaan umum.
@@ -127,7 +133,6 @@ Singleton dipakai khusus untuk variabel status dan pengulangan di
 | Variabel | Sumber | Perhitungan |
 | :--- | :--- | :--- |
 | IPS / IPK | `riwayat_studi.ips`, fallback `ipk` | Periode terakhir |
-| Tren IPS | dua periode terakhir | `IPS_sekarang - IPS_sebelumnya` |
 | Kualitas nilai | `detail_mk.nilai_akhir` | Penalti D/E |
 | Mengulang | `riwayat_studi.mengulang` | `0/1` |
 | Max alfa | `detail_mk.alfa` | `alfa / 16 x 100%` |
@@ -170,12 +175,19 @@ jika penalti `>= 2`.
 
 ## Model fuzzy
 
-9 variabel input: IPS, tren IPS, kualitas nilai, pengulangan, max alfa,
-akumulasi menit, jam gabungan, status, sisa masa studi.
+8 variabel input: IPS, kualitas nilai, pengulangan, max alfa, akumulasi
+menit, jam gabungan, status, sisa masa studi.
 
 3 sub-sistem: `akademik`, `kehadiran`, `administrasi`.
 
-Output singleton Sugeno: AMAN=10, RENDAH=35, SEDANG=65, TINGGI=95.
+4 output Sugeno: AMAN=10, RENDAH=35, SEDANG=65, TINGGI=95.
+
+24 rules: 7 akademik, 9 kehadiran, 8 administratif. Label `TIDAK ADA DATA`
+dipakai jika tidak ada sub-sistem yang dapat dihitung.
+
+Setiap rule memakai enum `Output` (`Output.AMAN`, `Output.RENDAH`,
+`Output.SEDANG`, `Output.TINGGI`). Pemetaan lengkap ada di
+[`MATRIKS_RULES.md`](MATRIKS_RULES.md).
 
 ```text
 Z = sum(alpha_i * z_i) / sum(alpha_i)
@@ -199,12 +211,22 @@ Default: `./report.csv`. Kolom:
 
 ```text
 nim, nama, prodi, jenjang, angkatan, kelas, semester_berjalan, periode,
-ips, delta_ips, penalti, jumlah_d, jumlah_e, mengulang, max_alfa, menit, jam,
+ips, penalti, jumlah_d, jumlah_e, mengulang, max_alfa, menit, jam,
 status_kode, status_nama, sisa, jumlah_mk, z_akademik, z_kehadiran,
 z_administrasi, skor, profil, catatan
 ```
 
 Encoding UTF-8 BOM agar rapi di Excel.
+
+## Simpan ke database
+
+```bash
+python main.py --save
+```
+
+Tabel `hasil_fuzzy` dibuat otomatis jika belum ada. Satu NIM memiliki satu
+baris; hasil lama diganti setiap kali perhitungan dijalankan. Aplikasi VB
+memakai perintah ini dari tombol **Hitung** di Beranda.
 
 ## Tombol sidebar aplikasi VB
 
