@@ -4,7 +4,7 @@
 \usepackage{amsmath}
 \usepackage{booktabs}
 \usepackage{longtable}
-\usepackage[margin=2.5cm]{geometry}
+\usepackage[margin=2.2cm]{geometry}
 
 \title{Fungsi Keanggotaan Fuzzy\\Sistem Profil Risiko Akademik}
 \author{PVAI}
@@ -13,98 +13,305 @@
 \begin{document}
 \maketitle
 
-\section{Fungsi dasar}
+Dokumen ini menuliskan fungsi keanggotaan setiap kategori secara eksplisit,
+tanpa mendefinisikan satu fungsi modular up/down/triangle/trapezoid.
 
-Empat bentuk fungsi keanggotaan yang dipakai:
+\section{Membership input}
 
-\begin{align}
-\mu^{\mathrm{up}}_{a,b}(x) &=
+\subsection{IPS}
+
+\[
+\mu_{\text{ips,Kurang}}(x)=
 \begin{cases}
-0, & x \le a,\\
-\dfrac{x-a}{b-a}, & a < x < b,\\
-1, & x \ge b,
+1, & x\le1.8,\\
+\dfrac{2.0-x}{0.2}, & 1.8<x<2.0,\\
+0, & x\ge2.0.
 \end{cases}
-\\[1em]
-\mu^{\mathrm{down}}_{a,b}(x) &=
+\]
+
+\[
+\mu_{\text{ips,Cukup}}(x)=
 \begin{cases}
-1, & x \le a,\\
-\dfrac{b-x}{b-a}, & a < x < b,\\
-0, & x \ge b,
+0, & x\le1.8 \text{ atau } x\ge3.0,\\
+\dfrac{x-1.8}{0.2}, & 1.8<x<2.0,\\
+1, & 2.0\le x\le2.8,\\
+\dfrac{3.0-x}{0.2}, & 2.8<x<3.0.
 \end{cases}
-\\[1em]
-\mu^{\mathrm{tri}}_{a,b,c}(x) &=
+\]
+
+\[
+\mu_{\text{ips,Baik}}(x)=
 \begin{cases}
-0, & x \le a \text{ atau } x \ge c,\\
-\dfrac{x-a}{b-a}, & a < x < b,\\
-1, & x = b,\\
-\dfrac{c-x}{c-b}, & b < x < c,
+0, & x\le2.8,\\
+\dfrac{x-2.8}{0.2}, & 2.8<x<3.0,\\
+1, & x\ge3.0.
 \end{cases}
-\\[1em]
-\mu^{\mathrm{trap}}_{a,b,c,d}(x) &=
+\]
+
+\subsection{Kualitas nilai}
+
+\[
+\mu_{\text{kualitas,Bersih}}(x)=
 \begin{cases}
-0, & x \le a \text{ atau } x \ge d,\\
-\dfrac{x-a}{b-a}, & a < x < b,\\
-1, & b \le x \le c,\\
-\dfrac{d-x}{d-c}, & c < x < d.
+1, & x\le0.5,\\
+\dfrac{1.0-x}{0.5}, & 0.5<x<1.0,\\
+0, & x\ge1.0.
 \end{cases}
-\end{align}
+\]
 
-Singleton:
-
-\begin{equation}
-\mu^{\mathrm{sing}}_{p}(x) =
+\[
+\mu_{\text{kualitas,Toleransi}}(x)=
 \begin{cases}
-1, & x = p,\\
-0, & x \ne p.
+0, & x\le0.5 \text{ atau } x\ge2.5,\\
+\dfrac{x-0.5}{0.5}, & 0.5<x<1.0,\\
+1, & 1.0\le x\le2.0,\\
+\dfrac{2.5-x}{0.5}, & 2.0<x<2.5.
 \end{cases}
-\end{equation}
+\]
 
-\section{Parameter setiap kategorisasi}
+\[
+\mu_{\text{kualitas,Tidak Lulus}}(x)=
+\begin{cases}
+0, & x\le2.0,\\
+x-2.0, & 2.0<x<3.0,\\
+1, & x\ge3.0.
+\end{cases}
+\]
 
-Tabel berikut memetakan setiap variabel dan kategori ke bentuk fungsi serta
-parameternya.
+\subsection{Mengulang}
 
-\begin{longtable}{p{3.2cm} p{3.2cm} p{2.2cm} p{5.5cm}}
+\[
+\mu_{\text{pengulangan,Normal}}(x)=
+\begin{cases}
+1, & x=0,\\
+0, & x\ne0.
+\end{cases}
+\]
+
+\[
+\mu_{\text{pengulangan,Mengulang}}(x)=
+\begin{cases}
+1, & x=1,\\
+0, & x\ne1.
+\end{cases}
+\]
+
+\subsection{Alfa per mata kuliah}
+
+\[
+\mu_{\text{alfa,Sedikit}}(x)=
+\begin{cases}
+1, & x\le8,\\
+\dfrac{10-x}{2}, & 8<x<10,\\
+0, & x\ge10.
+\end{cases}
+\]
+
+\[
+\mu_{\text{alfa,Sedang}}(x)=
+\begin{cases}
+0, & x\le8 \text{ atau } x\ge20,\\
+\dfrac{x-8}{2}, & 8<x<10,\\
+1, & 10\le x\le18,\\
+\dfrac{20-x}{2}, & 18<x<20.
+\end{cases}
+\]
+
+\[
+\mu_{\text{alfa,Banyak}}(x)=
+\begin{cases}
+0, & x\le18,\\
+\dfrac{x-18}{2}, & 18<x<20,\\
+1, & x\ge20.
+\end{cases}
+\]
+
+\subsection{Akumulasi menit}
+
+\[
+\mu_{\text{menit,Sedikit}}(x)=
+\begin{cases}
+1, & x\le325,\\
+\dfrac{375-x}{50}, & 325<x<375,\\
+0, & x\ge375.
+\end{cases}
+\]
+
+\[
+\mu_{\text{menit,Sedang}}(x)=
+\begin{cases}
+0, & x\le325 \text{ atau } x\ge750,\\
+\dfrac{x-325}{50}, & 325<x<375,\\
+1, & 375\le x\le700,\\
+\dfrac{750-x}{50}, & 700<x<750.
+\end{cases}
+\]
+
+\[
+\mu_{\text{menit,Banyak SP I}}(x)=
+\begin{cases}
+0, & x\le700 \text{ atau } x\ge1500,\\
+\dfrac{x-700}{50}, & 700<x<750,\\
+1, & 750\le x\le1450,\\
+\dfrac{1500-x}{50}, & 1450<x<1500.
+\end{cases}
+\]
+
+\[
+\mu_{\text{menit,Kritis}}(x)=
+\begin{cases}
+0, & x\le1450,\\
+\dfrac{x-1450}{50}, & 1450<x<1500,\\
+1, & x\ge1500.
+\end{cases}
+\]
+
+\subsection{Jam ketidakhadiran}
+
+\[
+\mu_{\text{jam,Sedikit}}(x)=
+\begin{cases}
+1, & x\le33,\\
+\dfrac{38-x}{5}, & 33<x<38,\\
+0, & x\ge38.
+\end{cases}
+\]
+
+\[
+\mu_{\text{jam,Sedang}}(x)=
+\begin{cases}
+0, & x\le33 \text{ atau } x\ge76,\\
+\dfrac{x-33}{5}, & 33<x<38,\\
+1, & 38\le x\le70,\\
+\dfrac{76-x}{6}, & 70<x<76.
+\end{cases}
+\]
+
+\[
+\mu_{\text{jam,Banyak}}(x)=
+\begin{cases}
+0, & x\le70 \text{ atau } x\ge114,\\
+\dfrac{x-70}{6}, & 70<x<76,\\
+1, & 76\le x\le108,\\
+\dfrac{114-x}{6}, & 108<x<114.
+\end{cases}
+\]
+
+\[
+\mu_{\text{jam,Melebihi Batas}}(x)=
+\begin{cases}
+0, & x\le108,\\
+\dfrac{x-108}{6}, & 108<x<114,\\
+1, & x\ge114.
+\end{cases}
+\]
+
+\subsection{Status registrasi}
+
+\[
+\mu_{\text{status,Aktif Normal}}(x)=
+\begin{cases}
+1, & x=0,\\
+0, & x\ne0.
+\end{cases}
+\]
+
+\[
+\mu_{\text{status,Cuti Non-Akademik}}(x)=
+\begin{cases}
+1, & x=1,\\
+0, & x\ne1.
+\end{cases}
+\]
+
+\[
+\mu_{\text{status,Cuti Akademik}}(x)=
+\begin{cases}
+1, & x=2,\\
+0, & x\ne2.
+\end{cases}
+\]
+
+\[
+\mu_{\text{status,Mangkir 1x}}(x)=
+\begin{cases}
+1, & x=3,\\
+0, & x\ne3.
+\end{cases}
+\]
+
+\[
+\mu_{\text{status,Mangkir Beruntun}}(x)=
+\begin{cases}
+1, & x=4,\\
+0, & x\ne4.
+\end{cases}
+\]
+
+\subsection{Sisa masa studi}
+
+\[
+\mu_{\text{sisa,Habis}}(x)=
+\begin{cases}
+1, & x\le0.5,\\
+\dfrac{1.0-x}{0.5}, & 0.5<x<1.0,\\
+0, & x\ge1.0.
+\end{cases}
+\]
+
+\[
+\mu_{\text{sisa,Kritis}}(x)=
+\begin{cases}
+0, & x\le0.5 \text{ atau } x\ge2.0,\\
+\dfrac{x-0.5}{0.5}, & 0.5<x<1.0,\\
+1, & x=1.0,\\
+2.0-x, & 1.0<x<2.0.
+\end{cases}
+\]
+
+\[
+\mu_{\text{sisa,Menipis}}(x)=
+\begin{cases}
+0, & x\le1.5 \text{ atau } x\ge4.0,\\
+\dfrac{x-1.5}{0.5}, & 1.5<x<2.0,\\
+1, & 2.0\le x\le3.0,\\
+4.0-x, & 3.0<x<4.0.
+\end{cases}
+\]
+
+\[
+\mu_{\text{sisa,Longgar}}(x)=
+\begin{cases}
+0, & x\le3.0,\\
+x-3.0, & 3.0<x<4.0,\\
+1, & x\ge4.0.
+\end{cases}
+\]
+
+\section{Membership output per sub-sistem}
+
+Output Sugeno berupa singleton. Setiap kategori output memiliki fungsi
+keanggotaan sendiri:
+
+\begin{longtable}{lll}
 \toprule
-Variabel & Kategori & Bentuk & Parameter \\
+Sub-sistem & Kategori & \(\mu(z)\) \\
 \midrule
 \endhead
-
-\texttt{ips} & Kurang & down & $(a,b)=(1.8,\ 2.0)$ \\
-\texttt{ips} & Cukup & trap & $(a,b,c,d)=(1.8,\ 2.0,\ 2.8,\ 3.0)$ \\
-\texttt{ips} & Baik & up & $(a,b)=(2.8,\ 3.0)$ \\
+Akademik & AMAN & $1$ jika $z=10$, $0$ jika $z\ne10$ \\
+Akademik & RENDAH & $1$ jika $z=35$, $0$ jika $z\ne35$ \\
+Akademik & SEDANG & $1$ jika $z=65$, $0$ jika $z\ne65$ \\
+Akademik & TINGGI & $1$ jika $z=95$, $0$ jika $z\ne95$ \\
 \midrule
-\texttt{kualitas\_nilai} & Bersih & down & $(a,b)=(0.5,\ 1.0)$ \\
-\texttt{kualitas\_nilai} & Toleransi & trap & $(a,b,c,d)=(0.5,\ 1.0,\ 2.0,\ 2.5)$ \\
-\texttt{kualitas\_nilai} & Tidak Lulus & up & $(a,b)=(2.0,\ 3.0)$ \\
+Kehadiran & AMAN & $1$ jika $z=10$, $0$ jika $z\ne10$ \\
+Kehadiran & RENDAH & $1$ jika $z=35$, $0$ jika $z\ne35$ \\
+Kehadiran & SEDANG & $1$ jika $z=65$, $0$ jika $z\ne65$ \\
+Kehadiran & TINGGI & $1$ jika $z=95$, $0$ jika $z\ne95$ \\
 \midrule
-\texttt{pengulangan} & Normal & sing & $p=0$ \\
-\texttt{pengulangan} & Mengulang & sing & $p=1$ \\
-\midrule
-\texttt{alfa\_mk} & Sedikit & down & $(a,b)=(8,\ 10)$ \\
-\texttt{alfa\_mk} & Sedang & trap & $(a,b,c,d)=(8,\ 10,\ 18,\ 20)$ \\
-\texttt{alfa\_mk} & Banyak & up & $(a,b)=(18,\ 20)$ \\
-\midrule
-\texttt{akumulasi\_menit} & Sedikit & down & $(a,b)=(325,\ 375)$ \\
-\texttt{akumulasi\_menit} & Sedang & trap & $(a,b,c,d)=(325,\ 375,\ 700,\ 750)$ \\
-\texttt{akumulasi\_menit} & Banyak (SP I) & trap & $(a,b,c,d)=(700,\ 750,\ 1450,\ 1500)$ \\
-\texttt{akumulasi\_menit} & Kritis (SP II/III/DO) & up & $(a,b)=(1450,\ 1500)$ \\
-\midrule
-\texttt{jam\_gabungan} & Sedikit & down & $(a,b)=(33,\ 38)$ \\
-\texttt{jam\_gabungan} & Sedang & trap & $(a,b,c,d)=(33,\ 38,\ 70,\ 76)$ \\
-\texttt{jam\_gabungan} & Banyak & trap & $(a,b,c,d)=(70,\ 76,\ 108,\ 114)$ \\
-\texttt{jam\_gabungan} & Melebihi Batas & up & $(a,b)=(108,\ 114)$ \\
-\midrule
-\texttt{status} & Aktif Normal & sing & $p=0$ \\
-\texttt{status} & Cuti Non-Akademik & sing & $p=1$ \\
-\texttt{status} & Cuti Akademik & sing & $p=2$ \\
-\texttt{status} & Mangkir 1x & sing & $p=3$ \\
-\texttt{status} & Mangkir Beruntun & sing & $p=4$ \\
-\midrule
-\texttt{sisa\_masa\_studi} & Habis & down & $(a,b)=(0.5,\ 1.0)$ \\
-\texttt{sisa\_masa\_studi} & Kritis & tri & $(a,b,c)=(0.5,\ 1.0,\ 2.0)$ \\
-\texttt{sisa\_masa\_studi} & Menipis & trap & $(a,b,c,d)=(1.5,\ 2.0,\ 3.0,\ 4.0)$ \\
-\texttt{sisa\_masa\_studi} & Longgar & up & $(a,b)=(3.0,\ 4.0)$ \\
+Administratif & AMAN & $1$ jika $z=10$, $0$ jika $z\ne10$ \\
+Administratif & RENDAH & $1$ jika $z=35$, $0$ jika $z\ne35$ \\
+Administratif & SEDANG & $1$ jika $z=65$, $0$ jika $z\ne65$ \\
+Administratif & TINGGI & $1$ jika $z=95$, $0$ jika $z\ne95$ \\
 \bottomrule
 \end{longtable}
 

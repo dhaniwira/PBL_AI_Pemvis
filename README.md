@@ -12,6 +12,10 @@ Panduan modul inferensi ada di [`inference/README.md`](inference/README.md).
 Dokumentasi alur keputusan ada di
 [`inference/DOKUMENTASI_EVALUASI.md`](inference/DOKUMENTASI_EVALUASI.md).
 Matriks rules ada di [`inference/MATRIKS_RULES.md`](inference/MATRIKS_RULES.md).
+Contoh perhitungan ada di
+[`inference/contoh_perhitungan.tex`](inference/contoh_perhitungan.tex).
+Fuzzifikasi \(\mu\) Demo Sedang ada di
+[`inference/contoh_fuzzifikasi_sedang.tex`](inference/contoh_fuzzifikasi_sedang.tex).
 
 ---
 
@@ -37,7 +41,7 @@ Matriks rules ada di [`inference/MATRIKS_RULES.md`](inference/MATRIKS_RULES.md).
 - Fuzzifikasi 8 variabel input.
 - 4 output Sugeno: AMAN, RENDAH, SEDANG, TINGGI.
 - 3 sub-sistem: akademik, kehadiran, administrasi.
-- 24 aturan fuzzy: 7 akademik, 9 kehadiran, 8 administratif.
+- 86 aturan fuzzy: 18 akademik, 48 kehadiran, 20 administratif.
 - Defuzzifikasi Sugeno rata-rata terbobot.
 - Agregasi akhir *worst-case priority* (`max`).
 - Ringkasan konsol dan ekspor CSV (default `./report.csv`).
@@ -76,7 +80,7 @@ PBL_AI_Pemvis/
 └─ inference/
    ├─ main.py                   # main process
    ├─ database.py               # Database: koneksi + query
-   ├─ membership.py             # Membership: fungsi keanggotaan
+   ├─ membership.py             # MembershipFunction: fungsi keanggotaan
    ├─ subsystem.py              # base class + himpunan fuzzy
    ├─ akademik_evaluation.py               # class Akademik
    ├─ kehadiran_evaluation.py              # class Kehadiran
@@ -89,7 +93,11 @@ PBL_AI_Pemvis/
    ├─ README.md
    ├─ DOKUMENTASI_EVALUASI.md
    ├─ MATRIKS_RULES.md
+   ├─ Rule Base Lengkap IF-THEN Fuzzy Sugeno Profil Risiko Akademik PNJ.md
    ├─ membership_functions.tex
+   ├─ contoh_perhitungan.tex
+   ├─ contoh_fuzzifikasi_sedang.tex
+   ├─ pembuktian_perhitungan_apaya_formula.xlsx
    └─ tests/test_evaluation.py
 ```
 
@@ -253,22 +261,23 @@ python -m inference.main
 | :--- | :--- |
 | `main.py` | Main process: argumen, ringkasan, panggil evaluasi + ekspor |
 | `database.py` | Class `Database`: driver, attach, koneksi, query |
-| `membership.py` | Class `Membership`: linear up/down, triangle, trapezoid |
+| `membership.py` | Class `MembershipFunction`: linear up/down, triangle, trapezoid, singleton |
 | `subsystem.py` | Konstanta, himpunan fuzzy, class dasar `Subsystem`, Sugeno |
 | `akademik_evaluation.py` | Class `Akademik` |
 | `kehadiran_evaluation.py` | Class `Kehadiran` |
 | `administratif_evaluation.py` | Class `Administratif` |
-| `final_result_evaluation.py` | Class `FinalResult`: agregasi skor + profil |
+| `final_result_evaluation.py` | Class `FinalResult`: evaluasi rule keputusan akhir |
 | `process_evaluation.py` | Query, fitur crisp, dan pipeline evaluasi |
 | `export.py` | `write_csv`, default `./report.csv` |
 
-`Membership` hanya berisi fungsi umum:
+`MembershipFunction` berisi fungsi umum:
 
 ```python
-Membership.linear_up(x, a, b)
-Membership.linear_down(x, a, b)
-Membership.triangle(x, a, b, c)
-Membership.trapezoid(x, a, b, c, d)
+MembershipFunction.linear_up(x, a, b)
+MembershipFunction.linear_down(x, a, b)
+MembershipFunction.triangle(x, a, b, c)
+MembershipFunction.trapezoid(x, a, b, c, d)
+MembershipFunction.singleton(x, value)
 ```
 
 ---

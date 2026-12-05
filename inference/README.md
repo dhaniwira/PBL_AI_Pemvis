@@ -4,8 +4,11 @@ Implementasi Python dari rancangan pada
 [`desain_sistem_fuzzy_sugeno_profil_risiko_akademik_pnj.md`](desain_sistem_fuzzy_sugeno_profil_risiko_akademik_pnj.md).
 
 Alur keputusan lengkap: [`DOKUMENTASI_EVALUASI.md`](DOKUMENTASI_EVALUASI.md).
+Basis aturan lengkap 86 kombinasi: [`Rule Base Lengkap IF-THEN Fuzzy Sugeno Profil Risiko Akademik PNJ.md`](Rule%20Base%20Lengkap%20IF-THEN%20Fuzzy%20Sugeno%20Profil%20Risiko%20Akademik%20PNJ.md).
 Matriks rules dan relevansi: [`MATRIKS_RULES.md`](MATRIKS_RULES.md).
 Rumus fungsi keanggotaan: [`membership_functions.tex`](membership_functions.tex).
+Contoh perhitungan komprehensif AMAN dan SEDANG: [`contoh_perhitungan.tex`](contoh_perhitungan.tex).
+Fuzzifikasi \(\mu\) Demo Sedang: [`contoh_fuzzifikasi_sedang.tex`](contoh_fuzzifikasi_sedang.tex).
 
 Program membaca `../Database.mdf` (SQL Server LocalDB), menghitung tiga
 sub-sistem fuzzy, lalu menulis laporan risiko akademik ke CSV. Profil akhir:
@@ -17,18 +20,21 @@ sub-sistem fuzzy, lalu menulis laporan risiko akademik ke CSV. Profil akhir:
 | :--- | :--- |
 | `main.py` | Main process: CLI, ringkasan konsol, pemanggilan evaluasi dan ekspor |
 | `database.py` | `Database`: koneksi LocalDB dan query |
-| `membership.py` | `Membership`: linear up/down, triangle, trapezoid |
+| `membership.py` | `MembershipFunction`: linear up/down, triangle, trapezoid, singleton |
 | `subsystem.py` | Konstanta, himpunan fuzzy, class dasar `Subsystem`, Sugeno |
 | `akademik_evaluation.py` | Class `Akademik` |
 | `kehadiran_evaluation.py` | Class `Kehadiran` |
 | `administratif_evaluation.py` | Class `Administratif` |
-| `final_result_evaluation.py` | Class `FinalResult` dan agregasi akhir |
+| `final_result_evaluation.py` | Class `FinalResult`: evaluasi rule keputusan akhir |
 | `process_evaluation.py` | Query data, fitur crisp, dan pipeline evaluasi |
 | `export.py` | Ekspor CSV, default `./report.csv` |
 | `tests/test_evaluation.py` | Unit test membership, aturan, dan fitur |
 | `DOKUMENTASI_EVALUASI.md` | Alur data, hirarki aturan, dan keputusan akhir |
 | `MATRIKS_RULES.md` | Matriks kondisi rules dan relevansi risiko |
 | `membership_functions.tex` | LaTeX fungsi keanggotaan semua kategori |
+| `contoh_perhitungan.tex` | Perhitungan komprehensif data AMAN dan SEDANG |
+| `contoh_fuzzifikasi_sedang.tex` | \(\mu\) setiap kategori + fuzzifikasi/defuzzifikasi Demo Sedang |
+| `pembuktian_perhitungan_apaya_formula.xlsx` | Bukti perhitungan APAYA dengan formula Excel |
 | `seed_demo.sql` | Data mahasiswa demo |
 
 ## Prasyarat
@@ -92,41 +98,45 @@ python -m inference.main
 
 ## Alur proses
 
-1. **Main process** (`main.py`) membaca argumen, membuat `Database`, memanggil
-   `process_evaluation.run`, mencetak ringkasan, memanggil `export.write_csv`, dan
-   opsional menyimpan hasil ke `hasil_fuzzy` lewat `--save`.
-2. **Database connection** (`database.py`) memilih ODBC driver, mendeteksi
-   database yang sudah ter-attach, dan menyediakan `query()`.
-3. **Membership** (`membership.py`) menyediakan fungsi keanggotaan umum.
-4. **Evaluation** (`process_evaluation.py`) menjalankan query, membentuk fitur crisp,
-   lalu memanggil class `Akademik`, `Kehadiran`, `Administratif`, dan
-   `FinalResult`.
-5. **Export** (`export.py`) menulis CSV dengan encoding UTF-8 BOM.
+1. **Ambil data** (`database.py`, query di `process_evaluation.py`): baca
+   mahasiswa, riwayat studi, dan detail mata kuliah.
+2. **Pembobotan** (`process_evaluation.py`): hitung IPS, penalti D/E, max alfa,
+   akumulasi menit, jam ketidakhadiran, status, dan sisa masa studi.
+3. **Klasifikasi μ** (`subsystem.fuzzify_all`): hitung derajat keanggotaan
+   setiap variabel dengan `MembershipFunction`.
+4. **Evaluasi rule** (`rules()` di `akademik_evaluation.py`,
+   `kehadiran_evaluation.py`, `administratif_evaluation.py`): deretan `if`
+   eksplisit untuk setiap kombinasi rule.
+5. **Evaluasi Sugeno** (`subsystem.sugeno`): `Z = Σ(α·z) / Σα`, lalu
+   `FinalResult` menentukan skor dan profil akhir.
+6. **Simpan hasil** (`export.write_csv`, `Database.save_results`): tulis
+   `report.csv` dan opsional tabel `hasil_fuzzy`.
 
 ## Membership
 
-`Membership` hanya berisi fungsi umum. Semua menerima nilai `x`:
+`MembershipFunction` berisi fungsi umum. Semua menerima nilai `x`:
 
 ```python
-Membership.linear_up(x, a, b)
-Membership.linear_down(x, a, b)
-Membership.triangle(x, a, b, c)
-Membership.trapezoid(x, a, b, c, d)
+MembershipFunction.linear_up(x, a, b)
+MembershipFunction.linear_down(x, a, b)
+MembershipFunction.triangle(x, a, b, c)
+MembershipFunction.trapezoid(x, a, b, c, d)
+MembershipFunction.singleton(x, value)
 ```
 
 Contoh:
 
 ```python
-from inference.membership import Membership
+from inference.membership import MembershipFunction
 
-Membership.linear_up(2.9, 2.8, 3.0)  # 0.5
-Membership.linear_down(1.9, 1.8, 2.0)  # 0.5
-Membership.triangle(1.5, 0.5, 1.0, 2.0)  # 0.5
-Membership.trapezoid(1.9, 1.8, 2.0, 2.8, 3.0)  # 0.5
+MembershipFunction.linear_up(2.9, 2.8, 3.0)  # 0.5
+MembershipFunction.linear_down(1.9, 1.8, 2.0)  # 0.5
+MembershipFunction.triangle(1.5, 0.5, 1.0, 2.0)  # 0.5
+MembershipFunction.trapezoid(1.9, 1.8, 2.0, 2.8, 3.0)  # 0.5
 ```
 
-Singleton dipakai khusus untuk variabel status dan pengulangan di
-`subsystem.py`.
+`singleton` dipakai untuk variabel diskrit: status registrasi dan status
+mengulang.
 
 ## Data dan fitur
 
@@ -182,12 +192,14 @@ menit, jam gabungan, status, sisa masa studi.
 
 4 output Sugeno: AMAN=10, RENDAH=35, SEDANG=65, TINGGI=95.
 
-24 rules: 7 akademik, 9 kehadiran, 8 administratif. Label `TIDAK ADA DATA`
-dipakai jika tidak ada sub-sistem yang dapat dihitung.
+86 rule kombinasi lengkap: 18 akademik, 48 kehadiran, 20 administratif. Setiap
+rule ditulis sebagai deretan `if` eksplisit di class kelompoknya. Label
+`TIDAK ADA DATA` dipakai jika tidak ada sub-sistem yang dapat dihitung.
 
 Setiap rule memakai enum `Output` (`Output.AMAN`, `Output.RENDAH`,
-`Output.SEDANG`, `Output.TINGGI`). Pemetaan lengkap ada di
-[`MATRIKS_RULES.md`](MATRIKS_RULES.md).
+`Output.SEDANG`, `Output.TINGGI`). Matriks lengkap ada di
+[`MATRIKS_RULES.md`](MATRIKS_RULES.md) dan
+[`Rule Base Lengkap IF-THEN Fuzzy Sugeno Profil Risiko Akademik PNJ.md`](Rule%20Base%20Lengkap%20IF-THEN%20Fuzzy%20Sugeno%20Profil%20Risiko%20Akademik%20PNJ.md).
 
 ```text
 Z = sum(alpha_i * z_i) / sum(alpha_i)
@@ -196,7 +208,9 @@ Skor_Akhir = max(Z_Akademik, Z_Kehadiran, Z_Administrasi)
 
 Kategori akhir memakai worst-case: TINGGI > SEDANG > RENDAH > AMAN.
 
-Aturan lengkap ada di `akademik_evaluation.py`, `kehadiran_evaluation.py`, dan `administratif_evaluation.py`.
+Aturan lengkap ada di `akademik_evaluation.py`, `kehadiran_evaluation.py`, dan
+`administratif_evaluation.py`. Keputusan akhir memakai `if` berurutan pada
+`FinalResult.profile`.
 
 ### Data kosong
 
@@ -250,8 +264,8 @@ Dari folder `inference`:
 python -m unittest discover -s tests -v
 ```
 
-Cakupan: linear up/down, triangle, trapezoid, fuzzifikasi, aturan akademik,
-kehadiran, administrasi, penalti, dan deteksi mangkir beruntun.
+Cakupan: linear up/down, triangle, trapezoid, fuzzifikasi, 86 rule kombinasi
+akademik/kehadiran/administrasi, penalti, dan deteksi mangkir beruntun.
 
 ## Data demo
 

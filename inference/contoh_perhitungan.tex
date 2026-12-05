@@ -1,0 +1,371 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{amsmath}
+\usepackage{booktabs}
+\usepackage[margin=2.0cm]{geometry}
+
+\title{Perhitungan Komprehensif Fuzzy Sugeno\\Contoh Data AMAN dan SEDANG}
+\author{PVAI}
+\date{}
+
+\begin{document}
+\maketitle
+
+Dokumen ini menghitung dua mahasiswa dari data yang ada di database, mulai
+dari data mentah, pembentukan fitur, pembobotan nilai D/E, fuzzifikasi,
+evaluasi rule, hingga defuzzifikasi dan keputusan akhir.
+
+\begin{table}[h]
+\centering
+\begin{tabular}{lll}
+\toprule
+NIM & Nama & Profil akhir \\
+\midrule
+\texttt{2507419001} & Demo Aman & AMAN \\
+\texttt{2507419003} & Demo Sedang & SEDANG \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Nilai konsekuensi rule mengikuti enum \texttt{Output}: AMAN=10, RENDAH=35,
+SEDANG=65, TINGGI=95.
+
+\section{Data dari database}
+
+\subsection{Data mahasiswa}
+
+\begin{table}[h]
+\centering
+\small
+\begin{tabular}{llllrrrr}
+\toprule
+NIM & Nama & Prodi & Jenjang & Angkatan & Kelas & Semester & Masa studi \\
+\midrule
+\texttt{2507419001} & Demo Aman & Teknik Informatika & D4 & 2025 & 2A & 2 & 2/14 \\
+\texttt{2507419003} & Demo Sedang & Teknik Informatika & D4 & 2021 & 2A & 2 & 12/14 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Data riwayat studi}
+
+\begin{table}[h]
+\centering
+\small
+\begin{tabular}{llrrrlrr}
+\toprule
+NIM & Periode & Semester & Mengulang & Status & IPS & IPK \\
+\midrule
+\texttt{2507419001} & 2025/2026 GENAP & 2 & Tidak & aktif & 3.50 & 3.45 \\
+\texttt{2507419003} & 2025/2026 GANJIL & 1 & Tidak & aktif & 2.60 & 2.60 \\
+\texttt{2507419003} & 2025/2026 GENAP & 2 & Tidak & aktif & 2.20 & 2.40 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Untuk perhitungan dipakai riwayat terakhir dan detail mata kuliah pada riwayat
+tersebut.
+
+\subsection{Detail mata kuliah 2507419001}
+
+\begin{table}[h]
+\centering
+\small
+\begin{tabular}{lllrrrrrr}
+\toprule
+Kode & Mata kuliah & Kategori & SKS & Nilai & Alfa & Izin & Sakit & Telat \\
+\midrule
+TIK203 & Kepemimpinan \& Pengembangan Karakter & UMUM & 2 & 88 & 0 & 0 & 0 & 0 \\
+TIK204 & English for IT Professional & UMUM & 2 & 85 & 0 & 0 & 0 & 0 \\
+TIK206 & Aljabar Linier & UMUM & 2 & 90 & 1 & 0 & 0 & 0 \\
+TIK208 & Algoritma \& Struktur Data & MKKU & 2 & 82 & 0 & 0 & 0 & 0 \\
+TIK209 & Sistem Basis Data & MKKU & 2 & 86 & 0 & 0 & 0 & 0 \\
+TIK210 & Pemrograman Berorientasi Objek & MKKU & 2 & 84 & 0 & 0 & 0 & 0 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Detail mata kuliah 2507419003}
+
+\begin{table}[h]
+\centering
+\small
+\begin{tabular}{lllrrrrrr}
+\toprule
+Kode & Mata kuliah & Kategori & SKS & Nilai & Alfa & Izin & Sakit & Telat \\
+\midrule
+TIK203 & Kepemimpinan \& Pengembangan Karakter & UMUM & 2 & 55 & 0 & 0 & 0 & 0 \\
+TIK204 & English for IT Professional & UMUM & 2 & 58 & 0 & 0 & 0 & 0 \\
+TIK206 & Aljabar Linier & UMUM & 2 & 65 & 2 & 0 & 0 & 0 \\
+TIK208 & Algoritma \& Struktur Data & MKKU & 2 & 62 & 1 & 0 & 0 & 0 \\
+TIK209 & Sistem Basis Data & MKKU & 2 & 60 & 1 & 0 & 0 & 0 \\
+TIK210 & Pemrograman Berorientasi Objek & MKKU & 2 & 66 & 1 & 1 & 0 & 0 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Pembentukan fitur}
+
+\subsection{IPS}
+
+IPS memakai nilai IPS periode terakhir. Jika IPS kosong, dipakai IPK.
+
+\[
+\text{IPS}_{2507419001}=3.50,\qquad
+\text{IPS}_{2507419003}=2.20.
+\]
+
+\subsection{Pembobotan nilai D dan E}
+
+\[
+\text{Penalti} =
+(1 \times D_{\text{UMUM}}) +
+(3 \times D_{\text{MPK}}) +
+(3 \times D_{\text{MKKU}}) +
+(3 \times E),
+\]
+
+dengan batas maksimum 10.
+
+Untuk \texttt{2507419001}: semua nilai \(\ge 80\) (A), sehingga
+\[
+D_{\text{UMUM}}=0,\quad D_{\text{MPK}}=0,\quad D_{\text{MKKU}}=0,\quad E=0,
+\]
+\[
+\text{Penalti}=1(0)+3(0)+3(0)+3(0)=0.
+\]
+
+Untuk \texttt{2507419003}:
+\[
+D_{\text{UMUM}}=2\ (\text{TIK203}=55,\ \text{TIK204}=58),\quad
+D_{\text{MPK}}=0,\quad D_{\text{MKKU}}=0,\quad E=0,
+\]
+\[
+\text{Penalti}=1(2)+3(0)+3(0)+3(0)=2.
+\]
+
+\subsection{Kehadiran}
+
+\[
+\text{max\_alfa}=\frac{\max(\text{alfa})}{16}\times100\%.
+\]
+
+\[
+\text{menit}=\sum (\text{alfa}+\text{telat})\times\text{sks}\times50.
+\]
+
+\[
+\text{jam}=\frac{\sum(\text{alfa}+\text{izin}+\text{sakit})\times\text{sks}\times50}{60}.
+\]
+
+Untuk \texttt{2507419001}:
+\[
+\text{max\_alfa}=\frac{1}{16}\times100\%=6.25\%,
+\]
+\[
+\text{menit}=(1+0)\times2\times50=100,
+\]
+\[
+\text{jam}=\frac{(1+0+0)\times2\times50}{60}=1.67.
+\]
+
+Untuk \texttt{2507419003}:
+\[
+\text{max\_alfa}=\frac{2}{16}\times100\%=12.5\%,
+\]
+\[
+\text{menit}=(2)(2)(50)+(1)(2)(50)+(1)(2)(50)+(1)(2)(50)=500,
+\]
+\[
+\text{jam}=\frac{(2)(2)(50)+(1)(2)(50)+(1)(2)(50)+(1+1)(2)(50)}{60}
+=\frac{600}{60}=10.
+\]
+
+\subsection{Status dan sisa masa studi}
+
+Keduanya berstatus \texttt{aktif}, sehingga kode status \(=0\).
+
+\[
+\text{sisa}=14-2=12 \quad(\texttt{2507419001}),
+\]
+\[
+\text{sisa}=14-12=2 \quad(\texttt{2507419003}).
+\]
+
+\subsection{Ringkasan fitur}
+
+\begin{table}[h]
+\centering
+\small
+\begin{tabular}{lrr}
+\toprule
+Fitur & \texttt{2507419001} & \texttt{2507419003} \\
+\midrule
+IPS & 3.50 & 2.20 \\
+Penalti D/E & 0 & 2 \\
+Jumlah D & 0 & 2 \\
+Jumlah E & 0 & 0 \\
+Mengulang & 0 & 0 \\
+Max alfa & 6.25\% & 12.5\% \\
+Menit & 100 & 500 \\
+Jam & 1.67 & 10 \\
+Status kode & 0 & 0 \\
+Sisa masa studi & 12 & 2 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Fuzzifikasi}
+
+\subsection{2507419001 (AMAN)}
+
+\begin{table}[h]
+\centering
+\small
+\begin{tabular}{llc}
+\toprule
+Variabel & Himpunan & Derajat \\
+\midrule
+IPS & Kurang / Cukup / Baik & $0 / 0 / 1$ \\
+Kualitas nilai & Bersih / Toleransi / Tidak Lulus & $1 / 0 / 0$ \\
+Mengulang & Normal / Mengulang & $1 / 0$ \\
+Alfa & Sedikit / Sedang / Banyak & $1 / 0 / 0$ \\
+Menit & Sedikit / Sedang / Banyak / Kritis & $1 / 0 / 0 / 0$ \\
+Jam & Sedikit / Sedang / Banyak / Melebihi & $1 / 0 / 0 / 0$ \\
+Status & Aktif / Cuti / Cuti Akademik / Mangkir 1x / Beruntun & $1 / 0 / 0 / 0 / 0$ \\
+Sisa masa studi & Habis / Kritis / Menipis / Longgar & $0 / 0 / 0 / 1$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{2507419003 (SEDANG)}
+
+\begin{table}[h]
+\centering
+\small
+\begin{tabular}{llc}
+\toprule
+Variabel & Himpunan & Derajat \\
+\midrule
+IPS & Kurang / Cukup / Baik & $0 / 1 / 0$ \\
+Kualitas nilai & Bersih / Toleransi / Tidak Lulus & $0 / 1 / 0$ \\
+Mengulang & Normal / Mengulang & $1 / 0$ \\
+Alfa & Sedikit / Sedang / Banyak & $0 / 1 / 0$ \\
+Menit & Sedikit / Sedang / Banyak / Kritis & $0 / 1 / 0 / 0$ \\
+Jam & Sedikit / Sedang / Banyak / Melebihi & $1 / 0 / 0 / 0$ \\
+Status & Aktif / Cuti / Cuti Akademik / Mangkir 1x / Beruntun & $1 / 0 / 0 / 0 / 0$ \\
+Sisa masa studi & Habis / Kritis / Menipis / Longgar & $0 / 0 / 1 / 0$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Aktivasi rule}
+
+\subsection{2507419001 (AMAN)}
+
+\begin{table}[h]
+\centering
+\small
+\begin{tabular}{llcc}
+\toprule
+Sub-sistem & Rule & $\alpha$ & $z$ \\
+\midrule
+Akademik & A1: IPS Baik $\wedge$ Nilai Bersih $\wedge$ Normal & 1 & 10 \\
+Kehadiran & H1: Alfa Sedikit $\wedge$ Menit Sedikit $\wedge$ Jam Sedikit & 1 & 10 \\
+Administratif & D1: Aktif Normal $\wedge$ Sisa Longgar & 1 & 10 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{2507419003 (SEDANG)}
+
+\begin{table}[h]
+\centering
+\small
+\begin{tabular}{llcc}
+\toprule
+Sub-sistem & Rule & $\alpha$ & $z$ \\
+\midrule
+Akademik & A3: IPS Cukup $\wedge$ Nilai Toleransi $\wedge$ Normal & 1 & 35 \\
+Akademik & A4: Nilai Toleransi dengan penalti $\ge 2$ & 1 & 65 \\
+Kehadiran & H2: Alfa Sedang tanpa Menit/Jam tinggi & 1 & 35 \\
+Kehadiran & H3: Menit Sedang tanpa Alfa Banyak/Jam tinggi & 1 & 35 \\
+Administratif & D4: Sisa Masa Studi Menipis & 1 & 65 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Rule lain memiliki \(\alpha=0\) karena minimal satu syaratnya bernilai 0.
+
+\section{Defuzzifikasi}
+
+\subsection{2507419001 (AMAN)}
+
+\begin{align}
+Z_{\text{akademik}} &= \frac{1\cdot10}{1}=10,\\
+Z_{\text{kehadiran}} &= \frac{1\cdot10}{1}=10,\\
+Z_{\text{administratif}} &= \frac{1\cdot10}{1}=10.
+\end{align}
+
+\subsection{2507419003 (SEDANG)}
+
+\begin{align}
+Z_{\text{akademik}} &=
+\frac{1\cdot35+1\cdot65}{1+1}=50,\\
+Z_{\text{kehadiran}} &=
+\frac{1\cdot35+1\cdot35}{1+1}=35,\\
+Z_{\text{administratif}} &=
+\frac{1\cdot65}{1}=65.
+\end{align}
+
+\section{Keputusan akhir}
+
+\[
+\text{Skor akhir}=\max(Z_{\text{akademik}},Z_{\text{kehadiran}},Z_{\text{administratif}}).
+\]
+
+Untuk \texttt{2507419001}:
+\[
+\max(10,10,10)=10 \quad\Rightarrow\quad \text{\textbf{AMAN}}.
+\]
+
+Untuk \texttt{2507419003}:
+\[
+\max(50,35,65)=65 \quad\Rightarrow\quad \text{\textbf{SEDANG}}.
+\]
+
+Profil akhir memakai kategori terburuk dari sub-sistem:
+
+\[
+\texttt{2507419003}: \text{worst-case}(RENDAH,RENDAH,SEDANG)=SEDANG.
+\]
+
+\section{Ringkasan}
+
+\begin{table}[h]
+\centering
+\small
+\begin{tabular}{lrrrr}
+\toprule
+NIM & $Z_{\text{akademik}}$ & $Z_{\text{kehadiran}}$ & $Z_{\text{administratif}}$ & Skor akhir \\
+\midrule
+\texttt{2507419001} & 10 & 10 & 10 & 10 \\
+\texttt{2507419003} & 50 & 35 & 65 & 65 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[h]
+\centering
+\begin{tabular}{lll}
+\toprule
+NIM & Profil & Kategori skor \\
+\midrule
+\texttt{2507419001} & AMAN & AMAN \\
+\texttt{2507419003} & SEDANG & SEDANG \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\end{document}

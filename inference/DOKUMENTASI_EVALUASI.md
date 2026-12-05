@@ -3,16 +3,19 @@
 Dokumen ini menjelaskan alur lengkap sistem inferensi Fuzzy Sugeno:
 
 1. pengambilan data dari database,
-2. pembentukan fitur crisp,
-3. fuzzifikasi,
-4. hirarki dan evaluasi aturan,
-5. klasifikasi tiap sub-sistem,
-6. klasifikasi akhir.
+2. pembobotan fitur crisp,
+3. klasifikasi derajat keanggotaan \(\mu\),
+4. evaluasi rule,
+5. evaluasi Sugeno,
+6. keputusan akhir dan penyimpanan hasil.
 
 Dokumen pendukung:
 
+- Basis aturan lengkap 86 kombinasi: [`Rule Base Lengkap IF-THEN Fuzzy Sugeno Profil Risiko Akademik PNJ.md`](Rule%20Base%20Lengkap%20IF-THEN%20Fuzzy%20Sugeno%20Profil%20Risiko%20Akademik%20PNJ.md)
 - Matriks rules dan relevansi: [`MATRIKS_RULES.md`](MATRIKS_RULES.md)
 - LaTeX fungsi keanggotaan: [`membership_functions.tex`](membership_functions.tex)
+- Contoh perhitungan komprehensif AMAN/SEDANG: [`contoh_perhitungan.tex`](contoh_perhitungan.tex)
+- Fuzzifikasi \(\mu\) Demo Sedang: [`contoh_fuzzifikasi_sedang.tex`](contoh_fuzzifikasi_sedang.tex)
 
 `delta_ips` tidak dipakai karena tidak ada aturan tertulis yang mengaitkan
 perubahan IPS dengan risiko akademik.
@@ -27,31 +30,33 @@ process_evaluation.py
   - query mahasiswa
   - query riwayat studi
   - query detail mata kuliah
-  - bentuk fitur crisp
+  - pembobotan fitur crisp
     |
-    +--> Akademik      (akademik_evaluation.py)
-    +--> Kehadiran     (kehadiran_evaluation.py)
-    +--> Administratif (administratif_evaluation.py)
+    +--> Akademik      (klasifikasi mu -> rule -> Sugeno)
+    +--> Kehadiran     (klasifikasi mu -> rule -> Sugeno)
+    +--> Administratif (klasifikasi mu -> rule -> Sugeno)
     |
     v
 FinalResult (final_result_evaluation.py)
+  - evaluasi rule keputusan akhir
   - skor akhir
   - profil akhir
     |
     v
-export.py -> report.csv
+export.py / database.py -> report.csv / hasil_fuzzy
 ```
 
 | Tahap | File |
 | :--- | :--- |
-| Pengambilan data dan fitur | `process_evaluation.py` |
-| Aturan dan himpunan fuzzy akademik | `akademik_evaluation.py` |
-| Aturan dan himpunan fuzzy kehadiran | `kehadiran_evaluation.py` |
-| Aturan dan himpunan fuzzy administratif | `administratif_evaluation.py` |
-| Agregasi dan keputusan akhir | `final_result_evaluation.py` |
-| Basis umum, fuzzifikasi, Sugeno | `subsystem.py` |
+| Pengambilan data dan pembobotan fitur | `process_evaluation.py` |
+| Klasifikasi \(\mu\), Sugeno, kategori | `subsystem.py` |
+| Evaluasi rule akademik | `akademik_evaluation.py` |
+| Evaluasi rule kehadiran | `kehadiran_evaluation.py` |
+| Evaluasi rule administratif | `administratif_evaluation.py` |
+| Evaluasi rule keputusan akhir | `final_result_evaluation.py` |
 | Fungsi keanggotaan | `membership.py` |
 | Ekspor CSV | `export.py` |
+| Simpan ke database | `database.py` |
 
 ## 2. Pengambilan data
 
@@ -105,7 +110,7 @@ Sumber: `detail_mk`, `mk_prodi`, `mata_kuliah`.
 Detail dikelompokkan berdasarkan `id_riwayat_studi`. Sub-sistem kehadiran hanya
 memakai detail dari riwayat terakhir.
 
-## 3. Pembentukan fitur crisp
+## 3. Pembobotan fitur crisp
 
 Fitur dibentuk oleh `build_one()` di `process_evaluation.py`.
 
@@ -173,16 +178,17 @@ keanggotaan setiap himpunan. `SETS` disimpan di masing-masing file evaluasi.
 
 ### 4.1 Fungsi keanggotaan
 
-`membership.py` menyediakan:
+`membership.py` menyediakan class `MembershipFunction`:
 
 ```python
-Membership.linear_up(x, a, b)
-Membership.linear_down(x, a, b)
-Membership.triangle(x, a, b, c)
-Membership.trapezoid(x, a, b, c, d)
+MembershipFunction.linear_up(x, a, b)
+MembershipFunction.linear_down(x, a, b)
+MembershipFunction.triangle(x, a, b, c)
+MembershipFunction.trapezoid(x, a, b, c, d)
+MembershipFunction.singleton(x, value)
 ```
 
-Singleton dipakai untuk variabel diskrit seperti status dan pengulangan.
+`singleton` dipakai untuk variabel diskrit seperti status dan pengulangan.
 
 ### 4.2 Himpunan per sub-sistem
 
@@ -229,16 +235,18 @@ Singleton dipakai untuk variabel diskrit seperti status dan pengulangan.
 | | Menipis | trapezoid `1.5-2.0-3.0-4.0` |
 | | Longgar | linear up `3.0-4.0` |
 
-## 5. Hirarki dan evaluasi aturan
+## 5. Evaluasi rule
 
-Aturan tiap sub-sistem berada di `rules()` masing-masing class. Setiap aturan
-memakai enum `Output` (`Output.AMAN=10`, `Output.RENDAH=35`,
-`Output.SEDANG=65`, `Output.TINGGI=95`). Matriks lengkap ada di
-[`MATRIKS_RULES.md`](MATRIKS_RULES.md).
+Setiap sub-sistem punya satu method `rules(mu, values)` berisi deretan `if`
+eksplisit, satu blok untuk setiap kombinasi rule. Blok menghitung
+`alpha = min(...)`, lalu menambahkan `(alpha, Output.X)` bila `alpha > 0`.
+Aturan **tidak berhenti pada kecocokan pertama**; semua rule dievaluasi lalu
+digabung dengan Sugeno.
 
-Jumlah: 8 variabel input, 4 output Sugeno, 24 rules (7 akademik, 9 kehadiran,
-8 administratif). Aturan **tidak berhenti pada kecocokan pertama**. Semua
-aturan dievaluasi, lalu kontribusinya digabung dengan Sugeno.
+Setiap rule memakai enum `Output` (`Output.AMAN=10`, `Output.RENDAH=35`,
+`Output.SEDANG=65`, `Output.TINGGI=95`). Jumlah: 8 variabel input, 4 output
+Sugeno, **86 rule kombinasi** (18 akademik, 48 kehadiran, 20 administratif).
+Matriks lengkap ada di [`MATRIKS_RULES.md`](MATRIKS_RULES.md).
 
 Urutan himpunan risiko pada setiap aturan:
 
@@ -260,49 +268,56 @@ Semakin tinggi nilai konsekuensi, semakin tinggi risiko.
 | NOT | `1 - nilai` |
 
 Kekuatan aturan (`alpha`) dihitung dari kombinasi derajat keanggotaan sesuai
-kondisi aturan.
+kondisi rule.
 
-### 5.2 Aturan Akademik
+### 5.2 Matriks Akademik
 
-| Z | Method | Kondisi |
-| :---: | :--- | :--- |
-| 10 | `aman` | IPS Baik ∧ Nilai Bersih ∧ Tidak Mengulang |
-| 35 | `rendah_nilai_bersih` | IPS Cukup ∧ Nilai Bersih ∧ Tidak Mengulang |
-| 35 | `rendah_nilai_toleransi` | IPS Cukup ∧ Nilai Toleransi ∧ Tidak Mengulang |
-| 65 | `sedang_penalti_dua` | Nilai Toleransi, hanya jika penalti >= 2 |
-| 95 | `tinggi_ips_kurang` | IPS Kurang |
-| 95 | `tinggi_tidak_lulus` | Nilai Tidak Lulus |
-| 95 | `tinggi_mengulang` | Mengulang mata kuliah |
+| IPS | Kualitas Nilai | Normal | Mengulang |
+| :--- | :--- | :---: | :---: |
+| Baik | Bersih | AMAN | TINGGI |
+| Baik | Toleransi | RENDAH | TINGGI |
+| Baik | Tidak Lulus | TINGGI | TINGGI |
+| Cukup | Bersih | RENDAH | TINGGI |
+| Cukup | Toleransi | RENDAH / SEDANG* | TINGGI |
+| Cukup | Tidak Lulus | TINGGI | TINGGI |
+| Kurang | Bersih | TINGGI | TINGGI |
+| Kurang | Toleransi | TINGGI | TINGGI |
+| Kurang | Tidak Lulus | TINGGI | TINGGI |
 
-### 5.3 Aturan Kehadiran
+\* Kombinasi Cukup–Toleransi–Normal menjadi SEDANG bila penalti `>= 2`,
+selain itu RENDAH.
 
-| Z | Method | Kondisi |
-| :---: | :--- | :--- |
-| 10 | `aman` | Alfa Sedikit ∧ Menit Sedikit ∧ Jam Sedikit |
-| 35 | `rendah_alfa_sedang` | Alfa Sedang ∧ Menit tidak tinggi ∧ Jam tidak tinggi |
-| 35 | `rendah_menit_sedang` | Menit Sedang ∧ Alfa tidak Banyak ∧ Jam tidak tinggi |
-| 35 | `rendah_jam_sedang` | Jam Sedang ∧ Alfa tidak Banyak ∧ Menit tidak tinggi |
-| 65 | `sedang_menit_banyak` | Menit Banyak (SP I) ∧ Alfa tidak Banyak |
-| 65 | `sedang_jam_banyak` | Jam Banyak ∧ Alfa tidak Banyak |
-| 95 | `tinggi_alfa_banyak` | Alfa Banyak |
-| 95 | `tinggi_menit_kritis` | Menit Kritis (SP II/III/DO) |
-| 95 | `tinggi_jam_melebihi` | Jam Melebihi Batas |
+### 5.3 Matriks Kehadiran
 
-`Menit tidak tinggi` = NOT (Menit Banyak atau Menit Kritis).
-`Jam tidak tinggi` = NOT (Jam Banyak atau Jam Melebihi Batas).
+Alfa Sedikit:
 
-### 5.4 Aturan Administratif
+| Menit | Jam Sedikit | Jam Sedang | Jam Banyak | Jam Melebihi |
+| :--- | :---: | :---: | :---: | :---: |
+| Sedikit | AMAN | RENDAH | SEDANG | TINGGI |
+| Sedang | RENDAH | RENDAH | SEDANG | TINGGI |
+| Banyak (SP I) | SEDANG | SEDANG | SEDANG | TINGGI |
+| Kritis (SP II/III/DO) | TINGGI | TINGGI | TINGGI | TINGGI |
 
-| Z | Method | Kondisi |
-| :---: | :--- | :--- |
-| 10 | `aman` | Aktif Normal ∧ Sisa Longgar |
-| 35 | `rendah_cuti` | Cuti Non-Akademik ∧ Sisa Longgar |
-| 65 | `sedang_cuti_akademik` | Cuti Akademik |
-| 65 | `sedang_sisa_menipis` | Sisa Masa Studi Menipis |
-| 95 | `tinggi_mangkir` | Mangkir 1x |
-| 95 | `tinggi_mangkir_beruntun` | Mangkir Beruntun |
-| 95 | `tinggi_sisa_kritis` | Sisa Masa Studi Kritis |
-| 95 | `tinggi_sisa_habis` | Sisa Masa Studi Habis |
+Alfa Sedang:
+
+| Menit | Jam Sedikit | Jam Sedang | Jam Banyak | Jam Melebihi |
+| :--- | :---: | :---: | :---: | :---: |
+| Sedikit | RENDAH | RENDAH | SEDANG | TINGGI |
+| Sedang | RENDAH | RENDAH | SEDANG | TINGGI |
+| Banyak (SP I) | SEDANG | SEDANG | SEDANG | TINGGI |
+| Kritis (SP II/III/DO) | TINGGI | TINGGI | TINGGI | TINGGI |
+
+Alfa Banyak: seluruh 16 kombinasi Menit × Jam menghasilkan TINGGI.
+
+### 5.4 Matriks Administratif
+
+| Status | Sisa Longgar | Sisa Menipis | Sisa Kritis | Sisa Habis |
+| :--- | :---: | :---: | :---: | :---: |
+| Aktif Normal | AMAN | SEDANG | TINGGI | TINGGI |
+| Cuti Non-Akademik | RENDAH | SEDANG | TINGGI | TINGGI |
+| Cuti Akademik | SEDANG | SEDANG | TINGGI | TINGGI |
+| Mangkir 1x | TINGGI | TINGGI | TINGGI | TINGGI |
+| Mangkir Beruntun | TINGGI | TINGGI | TINGGI | TINGGI |
 
 ## 6. Defuzzifikasi Sugeno
 
@@ -376,10 +391,16 @@ Skor akhir adalah **nilai maksimum** dari sub-sistem yang tersedia.
 ```python
 @property
 def profile(self):
-    available = self.subsystems()
-    if not available:
+    categories = {result["kategori"] for result in self.subsystems()}
+    if not categories:
         return TIDAK_ADA_DATA
-    return worst([result["kategori"] for result in available])
+    if TINGGI in categories:
+        return TINGGI
+    if SEDANG in categories:
+        return SEDANG
+    if RENDAH in categories:
+        return RENDAH
+    return AMAN
 ```
 
 Profil akhir memakai **worst-case priority**:
@@ -417,20 +438,22 @@ Sub-sistem dilewati jika:
 }
 ```
 
-`export.py` menuliskan hasil ini ke `report.csv`.
+`export.py` menuliskan hasil ini ke `report.csv`. Dengan `--save`,
+`Database.save_results()` menyimpannya ke tabel `hasil_fuzzy`.
 
 ## 9. Ringkasan keputusan
 
 ```text
-Data mahasiswa
-  -> fitur crisp
-  -> fuzzifikasi per sub-sistem
-  -> semua aturan dievaluasi
-  -> Sugeno per sub-sistem
+Ambil data
+  -> pembobotan fitur crisp
+  -> klasifikasi mu per sub-sistem
+  -> evaluasi rule (deretan if)
+  -> evaluasi Sugeno per sub-sistem
   -> kategori per sub-sistem
+  -> evaluasi rule keputusan akhir
   -> skor akhir = max(skor sub-sistem)
   -> profil akhir = kategori terburuk
-  -> CSV
+  -> simpan CSV / hasil_fuzzy
 ```
 
 Titik keputusan utama:

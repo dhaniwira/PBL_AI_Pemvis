@@ -1,7 +1,8 @@
 # Matriks Rules dan Relevansi
 
-Dokumen ini memetakan setiap aturan fuzzy ke enum output, nilai Sugeno,
-kondisi rule, dan alasan relevansi terhadap risiko akademik.
+Dokumen ini memetakan 86 kombinasi rule Fuzzy Sugeno ke output enum dan
+nilai Sugeno. Setiap kombinasi ditulis sebagai blok `if` eksplisit di file
+evaluasinya.
 
 Tidak ada aturan yang memakai `delta_ips` atau tren IPS. Variabel akademik yang
 dipakai hanya IPS saat ini, kualitas nilai D/E, dan status mengulang.
@@ -12,10 +13,10 @@ dipakai hanya IPS saat ini, kualitas nilai D/E, dan status mengulang.
 | :--- | :---: |
 | Variabel input | 8 |
 | Output Sugeno | 4 |
-| Rule total | 24 |
-| Rule akademik | 7 |
-| Rule kehadiran | 9 |
-| Rule administratif | 8 |
+| Rule total | 86 |
+| Rule akademik | 18 |
+| Rule kehadiran | 48 |
+| Rule administratif | 20 |
 
 Output Sugeno: `AMAN`, `RENDAH`, `SEDANG`, `TINGGI`. Selain itu ada label
 `TIDAK ADA DATA` untuk kondisi tanpa sub-sistem yang dapat dihitung.
@@ -37,98 +38,81 @@ class Output(IntEnum):
 | `Output.SEDANG` | 65 | SEDANG |
 | `Output.TINGGI` | 95 | TINGGI |
 
-## Legenda kondisi
+## Legenda
 
-- `∧` = AND, dihitung dengan `min`
-- `∨` = OR, dihitung dengan `max`
-- `¬` = NOT, dihitung dengan `1 - nilai`
-- `–` = tidak menjadi syarat aturan
-- `¬Tinggi` pada menit = NOT (Banyak SP I ∨ Kritis)
-- `¬Tinggi` pada jam = NOT (Banyak ∨ Melebihi Batas)
+- Setiap sel adalah output rule untuk kombinasi kategori tersebut.
+- `α` rule = `min` derajat keanggotaan semua kategori pada kombinasi.
+- Semua rule dengan `α > 0` ikut dihitung; tidak berhenti pada kecocokan
+  pertama.
 
-## 1. Akademik
+## 1. Akademik (18 rule)
 
-| Kode | Output | Z | IPS | Kualitas Nilai | Mengulang | Rule |
-| :--- | :--- | :---: | :--- | :--- | :--- | :--- |
-| A1 | `Output.AMAN` | 10 | Baik | Bersih | Normal | `aman` |
-| A2 | `Output.RENDAH` | 35 | Cukup | Bersih | Normal | `rendah_nilai_bersih` |
-| A3 | `Output.RENDAH` | 35 | Cukup | Toleransi | Normal | `rendah_nilai_toleransi` |
-| A4 | `Output.SEDANG` | 65 | – | Toleransi dengan penalti >= 2 | – | `sedang_penalti_dua` |
-| A5 | `Output.TINGGI` | 95 | Kurang | – | – | `tinggi_ips_kurang` |
-| A6 | `Output.TINGGI` | 95 | – | Tidak Lulus | – | `tinggi_tidak_lulus` |
-| A7 | `Output.TINGGI` | 95 | – | – | Mengulang | `tinggi_mengulang` |
+Variabel: IPS × Kualitas Nilai × Mengulang.
 
-## 2. Kehadiran
+| IPS | Kualitas Nilai | Normal | Mengulang |
+| :--- | :--- | :---: | :---: |
+| Baik | Bersih | AMAN | TINGGI |
+| Baik | Toleransi | RENDAH | TINGGI |
+| Baik | Tidak Lulus | TINGGI | TINGGI |
+| Cukup | Bersih | RENDAH | TINGGI |
+| Cukup | Toleransi | RENDAH / SEDANG* | TINGGI |
+| Cukup | Tidak Lulus | TINGGI | TINGGI |
+| Kurang | Bersih | TINGGI | TINGGI |
+| Kurang | Toleransi | TINGGI | TINGGI |
+| Kurang | Tidak Lulus | TINGGI | TINGGI |
 
-| Kode | Output | Z | Alfa | Menit | Jam | Rule |
-| :--- | :--- | :---: | :--- | :--- | :--- | :--- |
-| H1 | `Output.AMAN` | 10 | Sedikit | Sedikit | Sedikit | `aman` |
-| H2 | `Output.RENDAH` | 35 | Sedang | ¬Tinggi | ¬Tinggi | `rendah_alfa_sedang` |
-| H3 | `Output.RENDAH` | 35 | ¬Banyak | Sedang | ¬Tinggi | `rendah_menit_sedang` |
-| H4 | `Output.RENDAH` | 35 | ¬Banyak | ¬Tinggi | Sedang | `rendah_jam_sedang` |
-| H5 | `Output.SEDANG` | 65 | ¬Banyak | Banyak (SP I) | – | `sedang_menit_banyak` |
-| H6 | `Output.SEDANG` | 65 | ¬Banyak | – | Banyak | `sedang_jam_banyak` |
-| H7 | `Output.TINGGI` | 95 | Banyak | – | – | `tinggi_alfa_banyak` |
-| H8 | `Output.TINGGI` | 95 | – | Kritis (SP II/III/DO) | – | `tinggi_menit_kritis` |
-| H9 | `Output.TINGGI` | 95 | – | – | Melebihi Batas | `tinggi_jam_melebihi` |
+\* Cukup–Toleransi–Normal menjadi SEDANG bila penalti `>= 2`, selain itu
+RENDAH.
 
-## 3. Administratif
+Pola dominan: IPS Kurang, Kualitas Tidak Lulus, atau Mengulang selalu TINGGI.
 
-| Kode | Output | Z | Status | Sisa Masa Studi | Rule |
-| :--- | :--- | :---: | :--- | :--- | :--- |
-| D1 | `Output.AMAN` | 10 | Aktif Normal | Longgar | `aman` |
-| D2 | `Output.RENDAH` | 35 | Cuti Non-Akademik | Longgar | `rendah_cuti` |
-| D3 | `Output.SEDANG` | 65 | Cuti Akademik | – | `sedang_cuti_akademik` |
-| D4 | `Output.SEDANG` | 65 | – | Menipis | `sedang_sisa_menipis` |
-| D5 | `Output.TINGGI` | 95 | Mangkir 1x | – | `tinggi_mangkir` |
-| D6 | `Output.TINGGI` | 95 | Mangkir Beruntun | – | `tinggi_mangkir_beruntun` |
-| D7 | `Output.TINGGI` | 95 | – | Kritis | `tinggi_sisa_kritis` |
-| D8 | `Output.TINGGI` | 95 | – | Habis | `tinggi_sisa_habis` |
+## 2. Kehadiran (48 rule)
 
-## 4. Relevansi aturan
+Variabel: Alfa MK × Akumulasi Menit × Jam Gabungan.
 
-### Akademik
+### Alfa Sedikit
 
-| Kode | Output | Relevansi |
-| :--- | :--- | :--- |
-| A1 | `Output.AMAN` | IPS baik, nilai bersih, dan tidak mengulang menunjukkan kondisi akademik aman. |
-| A2 | `Output.RENDAH` | IPS cukup dengan nilai bersih masih berisiko rendah, tetapi perlu pemantauan. |
-| A3 | `Output.RENDAH` | IPS cukup disertai nilai D/E meningkatkan risiko menjadi rendah. |
-| A4 | `Output.SEDANG` | Penalti D/E minimal 2 menandakan toleransi nilai yang perlu diwaspadai. |
-| A5 | `Output.TINGGI` | IPS kurang merupakan indikator langsung risiko akademik tinggi. |
-| A6 | `Output.TINGGI` | Nilai tidak lulus (D MPK/MKKU atau E) menunjukkan kegagalan mata kuliah. |
-| A7 | `Output.TINGGI` | Riwayat mengulang menunjukkan hambatan akademik berulang. |
+| Menit | Jam Sedikit | Jam Sedang | Jam Banyak | Jam Melebihi |
+| :--- | :---: | :---: | :---: | :---: |
+| Sedikit | AMAN | RENDAH | SEDANG | TINGGI |
+| Sedang | RENDAH | RENDAH | SEDANG | TINGGI |
+| Banyak (SP I) | SEDANG | SEDANG | SEDANG | TINGGI |
+| Kritis (SP II/III/DO) | TINGGI | TINGGI | TINGGI | TINGGI |
 
-### Kehadiran
+### Alfa Sedang
 
-| Kode | Output | Relevansi |
-| :--- | :--- | :--- |
-| H1 | `Output.AMAN` | Alfa, menit, dan jam rendah menunjukkan kehadiran aman. |
-| H2 | `Output.RENDAH` | Alfa sedang berisiko rendah selama menit dan jam tidak tinggi. |
-| H3 | `Output.RENDAH` | Akumulasi menit sedang berisiko rendah selama alfa dan jam tidak tinggi. |
-| H4 | `Output.RENDAH` | Jam ketidakhadiran sedang berisiko rendah selama alfa dan menit tidak tinggi. |
-| H5 | `Output.SEDANG` | Menit SP I menunjukkan ketidakhadiran menengah yang perlu ditindaklanjuti. |
-| H6 | `Output.SEDANG` | Jam banyak menunjukkan ketidakhadiran menengah yang perlu ditindaklanjuti. |
-| H7 | `Output.TINGGI` | Alfa banyak merupakan pelanggaran kehadiran berat. |
-| H8 | `Output.TINGGI` | Menit kritis mengarah pada SP II/III/DO. |
-| H9 | `Output.TINGGI` | Jam melebihi batas menunjukkan ketidakhadiran sangat berat. |
+| Menit | Jam Sedikit | Jam Sedang | Jam Banyak | Jam Melebihi |
+| :--- | :---: | :---: | :---: | :---: |
+| Sedikit | RENDAH | RENDAH | SEDANG | TINGGI |
+| Sedang | RENDAH | RENDAH | SEDANG | TINGGI |
+| Banyak (SP I) | SEDANG | SEDANG | SEDANG | TINGGI |
+| Kritis (SP II/III/DO) | TINGGI | TINGGI | TINGGI | TINGGI |
 
-### Administratif
+### Alfa Banyak
 
-| Kode | Output | Relevansi |
-| :--- | :--- | :--- |
-| D1 | `Output.AMAN` | Status aktif dan masa studi longgar menunjukkan kondisi administratif aman. |
-| D2 | `Output.RENDAH` | Cuti non-akademik dengan masa studi longgar berisiko rendah. |
-| D3 | `Output.SEDANG` | Cuti akademik memerlukan perhatian administratif. |
-| D4 | `Output.SEDANG` | Sisa masa studi menipis meningkatkan risiko keterlambatan studi. |
-| D5 | `Output.TINGGI` | Mangkir satu semester berisiko tinggi. |
-| D6 | `Output.TINGGI` | Mangkir beruntun berisiko sangat tinggi. |
-| D7 | `Output.TINGGI` | Sisa masa studi kritis berisiko tinggi. |
-| D8 | `Output.TINGGI` | Sisa masa studi habis berisiko tinggi. |
+Seluruh 16 kombinasi Menit × Jam menghasilkan TINGGI.
 
-## 5. Agregasi dan klasifikasi
+Pola dominan: Alfa Banyak, Menit Kritis, dan Jam Melebihi Batas selalu TINGGI.
+Jam Banyak atau Menit Banyak (SP I) minimal SEDANG.
 
-Setiap sub-sistem memakai Sugeno:
+## 3. Administratif (20 rule)
+
+Variabel: Status × Sisa Masa Studi.
+
+| Status | Sisa Longgar | Sisa Menipis | Sisa Kritis | Sisa Habis |
+| :--- | :---: | :---: | :---: | :---: |
+| Aktif Normal | AMAN | SEDANG | TINGGI | TINGGI |
+| Cuti Non-Akademik | RENDAH | SEDANG | TINGGI | TINGGI |
+| Cuti Akademik | SEDANG | SEDANG | TINGGI | TINGGI |
+| Mangkir 1x | TINGGI | TINGGI | TINGGI | TINGGI |
+| Mangkir Beruntun | TINGGI | TINGGI | TINGGI | TINGGI |
+
+Pola dominan: Mangkir 1x, Mangkir Beruntun, Sisa Kritis, dan Sisa Habis selalu
+TINGGI.
+
+## 4. Keputusan akhir
+
+Setiap sub-sistem menghasilkan skor Sugeno:
 
 ```text
 Z = sum(alpha_i * z_i) / sum(alpha_i)
@@ -143,12 +127,33 @@ Kategori sub-sistem:
 | `50 < skor <= 80` | SEDANG |
 | `> 80` | TINGGI |
 
-Keputusan akhir:
+Rule keputusan akhir ditulis sebagai deretan `if` di
+`FinalResult.profile`:
+
+```text
+jika tidak ada kategori        -> TIDAK ADA DATA
+jika ada TINGGI                -> TINGGI
+jika ada SEDANG                -> SEDANG
+jika ada RENDAH                -> RENDAH
+selain itu                     -> AMAN
+```
+
+Skor akhir:
 
 ```text
 Skor_Akhir = max(Z_Akademik, Z_Kehadiran, Z_Administrasi)
-Profil_Akhir = kategori terburuk (TINGGI > SEDANG > RENDAH > AMAN)
 ```
+
+Profil akhir memakai urutan terburuk: TINGGI > SEDANG > RENDAH > AMAN.
+
+## 5. Relevansi
+
+| Kelompok | Output TINGGI karena | Output SEDANG karena |
+| :--- | :--- | :--- |
+| Akademik | IPS Kurang, nilai tidak lulus, atau mengulang | penalti D/E minimal 2 pada IPS Cukup |
+| Kehadiran | alfa banyak, menit kritis (SP II/III/DO), atau jam melebihi batas | menit SP I atau jam banyak |
+| Administratif | mangkir, sisa studi kritis/habis | cuti akademik atau sisa studi menipis |
+| Akhir | minimal satu sub-sistem TINGGI | minimal satu sub-sistem SEDANG tanpa TINGGI |
 
 Jika tidak ada sub-sistem yang menghasilkan skor, profil menjadi
 `TIDAK ADA DATA`.

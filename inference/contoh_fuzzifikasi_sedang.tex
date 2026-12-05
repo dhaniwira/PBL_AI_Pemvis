@@ -1,0 +1,291 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{amsmath}
+\usepackage{booktabs}
+\usepackage[margin=2.0cm]{geometry}
+
+\title{Perhitungan Fuzzifikasi dan Defuzzifikasi\\Contoh Demo Sedang}
+\author{PVAI}
+\date{}
+
+\begin{document}
+\maketitle
+
+Dokumen ini memakai satu contoh, yaitu mahasiswa
+\texttt{2507419003} (Demo Sedang), dan menghitung dari data mentah sampai
+keputusan akhir.
+
+\section{Data mentah}
+
+\subsection{Mahasiswa}
+
+\begin{table}[h]
+\centering
+\begin{tabular}{lllrrrr}
+\toprule
+NIM & Nama & Prodi & Angkatan & Kelas & Semester & Masa studi \\
+\midrule
+\texttt{2507419003} & Demo Sedang & Teknik Informatika & 2021 & 2A & 2 & 12/14 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Riwayat studi}
+
+\begin{table}[h]
+\centering
+\begin{tabular}{lllrrr}
+\toprule
+Periode & Semester & Mengulang & Status & IPS & IPK \\
+\midrule
+2025/2026 GANJIL & 1 & Tidak & aktif & 2.60 & 2.60 \\
+2025/2026 GENAP & 2 & Tidak & aktif & 2.20 & 2.40 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Riwayat terakhir yang dipakai adalah 2025/2026 GENAP.
+
+\subsection{Detail mata kuliah}
+
+\begin{table}[h]
+\centering
+\small
+\begin{tabular}{lllrrrrrr}
+\toprule
+Kode & Mata kuliah & Kategori & SKS & Nilai & Alfa & Izin & Sakit & Telat \\
+\midrule
+TIK203 & Kepemimpinan \& Pengembangan Karakter & UMUM & 2 & 55 & 0 & 0 & 0 & 0 \\
+TIK204 & English for IT Professional & UMUM & 2 & 58 & 0 & 0 & 0 & 0 \\
+TIK206 & Aljabar Linier & UMUM & 2 & 65 & 2 & 0 & 0 & 0 \\
+TIK208 & Algoritma \& Struktur Data & MKKU & 2 & 62 & 1 & 0 & 0 & 0 \\
+TIK209 & Sistem Basis Data & MKKU & 2 & 60 & 1 & 0 & 0 & 0 \\
+TIK210 & Pemrograman Berorientasi Objek & MKKU & 2 & 66 & 1 & 1 & 0 & 0 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Olah data dan pembobotan}
+
+\subsection{IPS}
+
+IPS memakai periode terakhir:
+
+\[
+\text{IPS}=2.20.
+\]
+
+\subsection{Penalti D/E}
+
+\[
+\text{Penalti} =
+(1 \times D_{\text{UMUM}}) +
+(3 \times D_{\text{MPK}}) +
+(3 \times D_{\text{MKKU}}) +
+(3 \times E).
+\]
+
+Dari detail mata kuliah:
+
+\[
+D_{\text{UMUM}}=2\ (\text{TIK203}=55,\ \text{TIK204}=58),\quad
+D_{\text{MPK}}=0,\quad D_{\text{MKKU}}=0,\quad E=0.
+\]
+
+\[
+\text{Penalti}=1(2)+3(0)+3(0)+3(0)=2.
+\]
+
+\subsection{Kehadiran}
+
+\[
+\text{max\_alfa}=\frac{\max(\text{alfa})}{16}\times100\%
+=\frac{2}{16}\times100\%=12.5\%.
+\]
+
+\[
+\text{menit}=\sum(\text{alfa}+\text{telat})\times\text{sks}\times50
+=(2)(2)(50)+(1)(2)(50)+(1)(2)(50)+(1)(2)(50)=500.
+\]
+
+\[
+\text{jam}=
+\frac{\sum(\text{alfa}+\text{izin}+\text{sakit})\times\text{sks}\times50}{60}
+=\frac{(2)(2)(50)+(1)(2)(50)+(1)(2)(50)+(1+1)(2)(50)}{60}
+=\frac{600}{60}=10.
+\]
+
+\subsection{Status dan sisa masa studi}
+
+Status riwayat terakhir adalah \texttt{aktif}, sehingga kode status:
+
+\[
+\text{status}=0.
+\]
+
+\[
+\text{sisa}=14-12=2.
+\]
+
+\subsection{Ringkasan fitur}
+
+\begin{table}[h]
+\centering
+\begin{tabular}{lr}
+\toprule
+Fitur & Nilai \\
+\midrule
+IPS & 2.20 \\
+Penalti D/E & 2 \\
+Jumlah D & 2 \\
+Jumlah E & 0 \\
+Mengulang & 0 \\
+Max alfa & 12.5\% \\
+Menit & 500 \\
+Jam & 10 \\
+Status kode & 0 \\
+Sisa masa studi & 2 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Evaluasi fungsi keanggotaan}
+
+Fungsi keanggotaan eksplisit setiap kategori ada di
+\texttt{membership\_functions.tex}. Berikut nilai \(\mu\) untuk data Demo
+Sedang.
+
+\section{Nilai \(\mu\) Demo Sedang}
+
+\begin{table}[h]
+\centering
+\small
+\begin{tabular}{llc}
+\toprule
+Variabel & Himpunan & Derajat \\
+\midrule
+IPS & Kurang / Cukup / Baik & $0 / 1 / 0$ \\
+Kualitas nilai & Bersih / Toleransi / Tidak Lulus & $0 / 1 / 0$ \\
+Mengulang & Normal / Mengulang & $1 / 0$ \\
+Alfa & Sedikit / Sedang / Banyak & $0 / 1 / 0$ \\
+Menit & Sedikit / Sedang / Banyak / Kritis & $0 / 1 / 0 / 0$ \\
+Jam & Sedikit / Sedang / Banyak / Melebihi & $1 / 0 / 0 / 0$ \\
+Status & Aktif / Cuti / Cuti Akademik / Mangkir 1x / Beruntun & $1 / 0 / 0 / 0 / 0$ \\
+Sisa masa studi & Habis / Kritis / Menipis / Longgar & $0 / 0 / 1 / 0$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Membership output per sub-sistem}
+
+Karena sistem memakai Sugeno, output rule berupa singleton. Setiap kategori
+output memiliki fungsi keanggotaan sendiri:
+
+\begin{table}[h]
+\centering
+\small
+\begin{tabular}{lll}
+\toprule
+Sub-sistem & Kategori & \(\mu(z)\) \\
+\midrule
+Akademik & AMAN & $1$ jika $z=10$, $0$ jika $z\ne10$ \\
+Akademik & RENDAH & $1$ jika $z=35$, $0$ jika $z\ne35$ \\
+Akademik & SEDANG & $1$ jika $z=65$, $0$ jika $z\ne65$ \\
+Akademik & TINGGI & $1$ jika $z=95$, $0$ jika $z\ne95$ \\
+\midrule
+Kehadiran & AMAN & $1$ jika $z=10$, $0$ jika $z\ne10$ \\
+Kehadiran & RENDAH & $1$ jika $z=35$, $0$ jika $z\ne35$ \\
+Kehadiran & SEDANG & $1$ jika $z=65$, $0$ jika $z\ne65$ \\
+Kehadiran & TINGGI & $1$ jika $z=95$, $0$ jika $z\ne95$ \\
+\midrule
+Administratif & AMAN & $1$ jika $z=10$, $0$ jika $z\ne10$ \\
+Administratif & RENDAH & $1$ jika $z=35$, $0$ jika $z\ne35$ \\
+Administratif & SEDANG & $1$ jika $z=65$, $0$ jika $z\ne65$ \\
+Administratif & TINGGI & $1$ jika $z=95$, $0$ jika $z\ne95$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Aktivasi rule}
+
+Nilai enum output: AMAN=10, RENDAH=35, SEDANG=65, TINGGI=95.
+
+\begin{table}[h]
+\centering
+\small
+\begin{tabular}{llcc}
+\toprule
+Sub-sistem & Rule & \(\alpha\) & \(z\) \\
+\midrule
+Akademik & A3: IPS Cukup $\wedge$ Toleransi $\wedge$ Normal & 1 & 35 \\
+Akademik & A4: Toleransi dengan penalti $\ge 2$ & 1 & 65 \\
+Kehadiran & H2: Alfa Sedang, menit/jam tidak tinggi & 1 & 35 \\
+Kehadiran & H3: Menit Sedang, alfa/jam tidak tinggi & 1 & 35 \\
+Administratif & D4: Sisa masa studi Menipis & 1 & 65 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Contoh perhitungan \(\alpha\):
+
+\[
+\alpha_{A3}=\min(1,1,1)=1,
+\]
+\[
+\alpha_{A4}=1 \quad\text{karena penalti }2\ge2
+\text{ dan }\mu_{\text{Toleransi}}(2)=1.
+\]
+
+Rule lain bernilai \(\alpha=0\).
+
+\section{Defuzzifikasi dan keputusan akhir}
+
+\begin{align}
+Z_{\text{akademik}}
+  &= \frac{1\cdot35+1\cdot65}{1+1}=50,\\
+Z_{\text{kehadiran}}
+  &= \frac{1\cdot35+1\cdot35}{1+1}=35,\\
+Z_{\text{administratif}}
+  &= \frac{1\cdot65}{1}=65.
+\end{align}
+
+Skor akhir:
+
+\[
+\text{Skor}=\max(50,35,65)=65.
+\]
+
+Kategori sub-sistem:
+
+\[
+\text{akademik}=RENDAH,\quad
+\text{kehadiran}=RENDAH,\quad
+\text{administratif}=SEDANG.
+\]
+
+Karena skor akhir \(65\) berada pada \(50<65\le80\), kategori skor adalah
+SEDANG. Profil akhir memakai worst-case:
+
+\[
+\text{Profil}=\text{worst-case}(RENDAH,RENDAH,SEDANG)=\text{\textbf{SEDANG}}.
+\]
+
+\section{Ringkasan}
+
+\begin{table}[h]
+\centering
+\begin{tabular}{lcc}
+\toprule
+Sub-sistem & Skor & Kategori \\
+\midrule
+Akademik & 50 & RENDAH \\
+Kehadiran & 35 & RENDAH \\
+Administratif & 65 & SEDANG \\
+\midrule
+Akhir & 65 & SEDANG \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\end{document}
