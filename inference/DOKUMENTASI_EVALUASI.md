@@ -237,9 +237,16 @@ MembershipFunction.singleton(x, value)
 
 ## 5. Evaluasi rule
 
-Setiap sub-sistem punya satu method `rules(mu, values)` berisi deretan `if`
-eksplisit, satu blok untuk setiap kombinasi rule. Blok menghitung
-`alpha = min(...)`, lalu menambahkan `(alpha, Output.X)` bila `alpha > 0`.
+Setiap sub-sistem punya satu method `rules(mu, values)` yang mengembalikan
+daftar `(alpha, Output.X)`. Kekuatan tiap rule dihitung dengan operasi fuzzy:
+AND memakai `min`, OR memakai `max`, NOT memakai `1 - mu`. Contoh:
+
+```python
+rule_1 = min(
+    mu["ips"]["Baik"], mu["kualitas_nilai"]["Bersih"], mu["pengulangan"]["Normal"]
+)
+```
+
 Aturan **tidak berhenti pada kecocokan pertama**; semua rule dievaluasi lalu
 digabung dengan Sugeno.
 
@@ -391,16 +398,11 @@ Skor akhir adalah **nilai maksimum** dari sub-sistem yang tersedia.
 ```python
 @property
 def profile(self):
-    categories = {result["kategori"] for result in self.subsystems()}
+    categories = [result["kategori"] for result in self.subsystems()]
     if not categories:
         return TIDAK_ADA_DATA
-    if TINGGI in categories:
-        return TINGGI
-    if SEDANG in categories:
-        return SEDANG
-    if RENDAH in categories:
-        return RENDAH
-    return AMAN
+    priority = {AMAN: 0, RENDAH: 1, SEDANG: 2, TINGGI: 3}
+    return max(categories, key=priority.get)
 ```
 
 Profil akhir memakai **worst-case priority**:
@@ -447,7 +449,7 @@ Sub-sistem dilewati jika:
 Ambil data
   -> pembobotan fitur crisp
   -> klasifikasi mu per sub-sistem
-  -> evaluasi rule (deretan if)
+  -> evaluasi rule (min/max)
   -> evaluasi Sugeno per sub-sistem
   -> kategori per sub-sistem
   -> evaluasi rule keputusan akhir

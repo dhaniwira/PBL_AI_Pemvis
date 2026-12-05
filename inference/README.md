@@ -105,8 +105,8 @@ python -m inference.main
 3. **Klasifikasi μ** (`subsystem.fuzzify_all`): hitung derajat keanggotaan
    setiap variabel dengan `MembershipFunction`.
 4. **Evaluasi rule** (`rules()` di `akademik_evaluation.py`,
-   `kehadiran_evaluation.py`, `administratif_evaluation.py`): deretan `if`
-   eksplisit untuk setiap kombinasi rule.
+   `kehadiran_evaluation.py`, `administratif_evaluation.py`): `α = min(...)`
+   untuk AND dan `max(...)` untuk OR pada setiap kombinasi rule.
 5. **Evaluasi Sugeno** (`subsystem.sugeno`): `Z = Σ(α·z) / Σα`, lalu
    `FinalResult` menentukan skor dan profil akhir.
 6. **Simpan hasil** (`export.write_csv`, `Database.save_results`): tulis
@@ -193,8 +193,9 @@ menit, jam gabungan, status, sisa masa studi.
 4 output Sugeno: AMAN=10, RENDAH=35, SEDANG=65, TINGGI=95.
 
 86 rule kombinasi lengkap: 18 akademik, 48 kehadiran, 20 administratif. Setiap
-rule ditulis sebagai deretan `if` eksplisit di class kelompoknya. Label
-`TIDAK ADA DATA` dipakai jika tidak ada sub-sistem yang dapat dihitung.
+rule dihitung dengan `α = min(mu...)` (AND) atau `max(mu...)` (OR) di class
+kelompoknya. Label `TIDAK ADA DATA` dipakai jika tidak ada sub-sistem yang
+dapat dihitung.
 
 Setiap rule memakai enum `Output` (`Output.AMAN`, `Output.RENDAH`,
 `Output.SEDANG`, `Output.TINGGI`). Matriks lengkap ada di
@@ -209,8 +210,8 @@ Skor_Akhir = max(Z_Akademik, Z_Kehadiran, Z_Administrasi)
 Kategori akhir memakai worst-case: TINGGI > SEDANG > RENDAH > AMAN.
 
 Aturan lengkap ada di `akademik_evaluation.py`, `kehadiran_evaluation.py`, dan
-`administratif_evaluation.py`. Keputusan akhir memakai `if` berurutan pada
-`FinalResult.profile`.
+`administratif_evaluation.py`. Keputusan akhir memakai `max` dengan prioritas
+worst-case pada `FinalResult.profile`.
 
 ### Data kosong
 

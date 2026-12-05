@@ -1,8 +1,8 @@
 # Matriks Rules dan Relevansi
 
 Dokumen ini memetakan 86 kombinasi rule Fuzzy Sugeno ke output enum dan
-nilai Sugeno. Setiap kombinasi ditulis sebagai blok `if` eksplisit di file
-evaluasinya.
+nilai Sugeno. Setiap kombinasi dihitung dengan `α = min(mu...)` (AND) atau
+`max(mu...)` (OR) di file evaluasinya.
 
 Tidak ada aturan yang memakai `delta_ips` atau tren IPS. Variabel akademik yang
 dipakai hanya IPS saat ini, kualitas nilai D/E, dan status mengulang.
@@ -127,15 +127,12 @@ Kategori sub-sistem:
 | `50 < skor <= 80` | SEDANG |
 | `> 80` | TINGGI |
 
-Rule keputusan akhir ditulis sebagai deretan `if` di
+Rule keputusan akhir memakai `max` dengan prioritas worst-case di
 `FinalResult.profile`:
 
 ```text
 jika tidak ada kategori        -> TIDAK ADA DATA
-jika ada TINGGI                -> TINGGI
-jika ada SEDANG                -> SEDANG
-jika ada RENDAH                -> RENDAH
-selain itu                     -> AMAN
+max(TINGGI, SEDANG, RENDAH, AMAN) -> profil akhir
 ```
 
 Skor akhir:

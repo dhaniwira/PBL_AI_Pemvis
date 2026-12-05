@@ -31,9 +31,9 @@ Z = \frac{\sum (\alpha_i \cdot z_i)}{\sum \alpha_i}
 \text{Skor\_Akhir} = \max(Z_{\text{Akademik}},\, Z_{\text{Kehadiran}},\, Z_{\text{Administratif}})
 ```
 
-**Status rules:** ✅ = rule sudah ada sejak basis 24 rule | ❌ = kombinasi yang dahulu belum eksplisit, sekarang sudah diimplementasikan sebagai blok `if` sendiri.
+**Status rules:** ✅ = rule sudah ada sejak basis 24 rule | ❌ = kombinasi yang dahulu belum eksplisit, sekarang sudah diimplementasikan dengan `α = min(...)`.
 
-**Catatan:** Seluruh 86 kombinasi pada dokumen ini sudah ditulis eksplisit di `akademik_evaluation.py`, `kehadiran_evaluation.py`, dan `administratif_evaluation.py`.
+**Catatan:** Seluruh 86 kombinasi pada dokumen ini sudah ditulis eksplisit di `akademik_evaluation.py`, `kehadiran_evaluation.py`, dan `administratif_evaluation.py` menggunakan operasi `min`/`max`.
 
 ## Sub-Sistem Akademik (18 Rules)
 
@@ -63,7 +63,7 @@ Definisi himpunan: IPS Kurang ≤ 1.8–2.0, Cukup 1.8–3.0, Baik ≥ 2.8–3.0
 | A17 | IF IPS = Kurang AND Kualitas Nilai = Tidak Lulus AND Mengulang = Normal THEN Risiko\_Akademik = TINGGI | TINGGI | 95 | ❌ |
 | A18 | IF IPS = Kurang AND Kualitas Nilai = Tidak Lulus AND Mengulang = Mengulang THEN Risiko\_Akademik = TINGGI | TINGGI | 95 | ❌ |
 
-**Catatan A9:** Kombinasi Cukup–Toleransi–Normal dipecah menjadi RENDAH dan SEDANG berdasarkan nilai crisp penalti (threshold = 2) di dalam satu blok `if`.
+**Catatan A9:** Kombinasi Cukup–Toleransi–Normal dipecah menjadi RENDAH dan SEDANG berdasarkan nilai crisp penalti (threshold = 2) melalui `min(toleransi, penalti_dua)`.
 
 **Pola dominan:** Seluruh kombinasi yang melibatkan IPS Kurang, Kualitas Tidak Lulus, atau Mengulang → wajib TINGGI (95) tanpa pengecualian, karena ketiga kondisi ini merupakan indikator risiko akademik yang berdiri sendiri.
 
@@ -273,7 +273,7 @@ Ini mencakup 37 kombinasi (64 total − 1 AMAN − 7 RENDAH − 19 SEDANG = 37).
 Urutan prioritas: TINGGI (95) > SEDANG (65) > RENDAH (35) > AMAN (10).
 
 Dalam kode, `FinalResult.profile` di `final_result_evaluation.py` memakai
-deretan `if` untuk mengecek TINGGI, lalu SEDANG, lalu RENDAH, dan sisanya AMAN.
+`max` dengan prioritas TINGGI > SEDANG > RENDAH > AMAN.
 
 ### Penanganan Sub-Sistem Tidak Aktif
 
@@ -288,7 +288,7 @@ deretan `if` untuk mengecek TINGGI, lalu SEDANG, lalu RENDAH, dan sisanya AMAN.
 
 | Sub-Sistem | Kombinasi | Implementasi |
 | :--- | :---: | :--- |
-| Akademik | 18 | 18 blok `if` di `akademik_evaluation.py` |
-| Kehadiran | 48 | 48 blok `if` di `kehadiran_evaluation.py` |
-| Administratif | 20 | 20 blok `if` di `administratif_evaluation.py` |
-| **Total** | **86** | **86 blok `if` eksplisit** |
+| Akademik | 18 | `min(mu...)` di `akademik_evaluation.py` |
+| Kehadiran | 48 | `min(mu...)` di `kehadiran_evaluation.py` |
+| Administratif | 20 | `min(mu...)` di `administratif_evaluation.py` |
+| **Total** | **86** | **86 rule min/max** |
