@@ -16,6 +16,8 @@ Contoh perhitungan ada di
 [`inference/contoh_perhitungan.tex`](inference/contoh_perhitungan.tex).
 Fuzzifikasi \(\mu\) Demo Sedang ada di
 [`inference/contoh_fuzzifikasi_sedang.tex`](inference/contoh_fuzzifikasi_sedang.tex).
+Formulasi perhitungan data demo `Sheet2.csv` ada di
+[`inference/formulasi_perhitungan_sheet2.tex`](inference/formulasi_perhitungan_sheet2.tex).
 
 ---
 
@@ -97,6 +99,7 @@ PBL_AI_Pemvis/
    ├─ membership_functions.tex
    ├─ contoh_perhitungan.tex
    ├─ contoh_fuzzifikasi_sedang.tex
+   ├─ formulasi_perhitungan_sheet2.tex
    ├─ pembuktian_perhitungan_apaya_formula.xlsx
    └─ tests/test_evaluation.py
 ```
