@@ -36,140 +36,152 @@ class Akademik(Subsystem):
         }
 
     def rules(self, mu, values):
-        active = []
-
-        # A13-A18: IPS Kurang selalu TINGGI
-        alpha = min(
-            mu["ips"]["Kurang"],
-            mu["kualitas_nilai"]["Bersih"],
-            mu["pengulangan"]["Normal"],
-        )
-        if alpha > 0:
-            active.append((alpha, Output.TINGGI))
-        alpha = min(
-            mu["ips"]["Kurang"],
-            mu["kualitas_nilai"]["Bersih"],
-            mu["pengulangan"]["Mengulang"],
-        )
-        if alpha > 0:
-            active.append((alpha, Output.TINGGI))
-        alpha = min(
-            mu["ips"]["Kurang"],
-            mu["kualitas_nilai"]["Toleransi"],
-            mu["pengulangan"]["Normal"],
-        )
-        if alpha > 0:
-            active.append((alpha, Output.TINGGI))
-        alpha = min(
-            mu["ips"]["Kurang"],
-            mu["kualitas_nilai"]["Toleransi"],
-            mu["pengulangan"]["Mengulang"],
-        )
-        if alpha > 0:
-            active.append((alpha, Output.TINGGI))
-        alpha = min(
-            mu["ips"]["Kurang"],
-            mu["kualitas_nilai"]["Tidak Lulus"],
-            mu["pengulangan"]["Normal"],
-        )
-        if alpha > 0:
-            active.append((alpha, Output.TINGGI))
-        alpha = min(
-            mu["ips"]["Kurang"],
-            mu["kualitas_nilai"]["Tidak Lulus"],
-            mu["pengulangan"]["Mengulang"],
-        )
-        if alpha > 0:
-            active.append((alpha, Output.TINGGI))
-        # A7-A12: IPS Cukup
-        alpha = min(
-            mu["ips"]["Cukup"],
-            mu["kualitas_nilai"]["Bersih"],
-            mu["pengulangan"]["Normal"],
-        )
-        if alpha > 0:
-            active.append((alpha, Output.RENDAH))
-        alpha = min(
-            mu["ips"]["Cukup"],
-            mu["kualitas_nilai"]["Bersih"],
-            mu["pengulangan"]["Mengulang"],
-        )
-        if alpha > 0:
-            active.append((alpha, Output.TINGGI))
-        # A9: penalti memisahkan RENDAH dan SEDANG
-        alpha = min(
+        toleransi = min(
             mu["ips"]["Cukup"],
             mu["kualitas_nilai"]["Toleransi"],
             mu["pengulangan"]["Normal"],
         )
-        if alpha > 0:
-            if values["kualitas_nilai"] >= 2:
-                active.append((alpha, Output.SEDANG))
-            else:
-                active.append((alpha, Output.RENDAH))
-        alpha = min(
-            mu["ips"]["Cukup"],
-            mu["kualitas_nilai"]["Toleransi"],
-            mu["pengulangan"]["Mengulang"],
-        )
-        if alpha > 0:
-            active.append((alpha, Output.TINGGI))
-        alpha = min(
-            mu["ips"]["Cukup"],
-            mu["kualitas_nilai"]["Tidak Lulus"],
-            mu["pengulangan"]["Normal"],
-        )
-        if alpha > 0:
-            active.append((alpha, Output.TINGGI))
-        alpha = min(
-            mu["ips"]["Cukup"],
-            mu["kualitas_nilai"]["Tidak Lulus"],
-            mu["pengulangan"]["Mengulang"],
-        )
-        if alpha > 0:
-            active.append((alpha, Output.TINGGI))
-        # A1-A6: IPS Baik
-        alpha = min(
-            mu["ips"]["Baik"],
-            mu["kualitas_nilai"]["Bersih"],
-            mu["pengulangan"]["Normal"],
-        )
-        if alpha > 0:
-            active.append((alpha, Output.AMAN))
-        alpha = min(
-            mu["ips"]["Baik"],
-            mu["kualitas_nilai"]["Bersih"],
-            mu["pengulangan"]["Mengulang"],
-        )
-        if alpha > 0:
-            active.append((alpha, Output.TINGGI))
-        alpha = min(
-            mu["ips"]["Baik"],
-            mu["kualitas_nilai"]["Toleransi"],
-            mu["pengulangan"]["Normal"],
-        )
-        if alpha > 0:
-            active.append((alpha, Output.RENDAH))
-        alpha = min(
-            mu["ips"]["Baik"],
-            mu["kualitas_nilai"]["Toleransi"],
-            mu["pengulangan"]["Mengulang"],
-        )
-        if alpha > 0:
-            active.append((alpha, Output.TINGGI))
-        alpha = min(
-            mu["ips"]["Baik"],
-            mu["kualitas_nilai"]["Tidak Lulus"],
-            mu["pengulangan"]["Normal"],
-        )
-        if alpha > 0:
-            active.append((alpha, Output.TINGGI))
-        alpha = min(
-            mu["ips"]["Baik"],
-            mu["kualitas_nilai"]["Tidak Lulus"],
-            mu["pengulangan"]["Mengulang"],
-        )
-        if alpha > 0:
-            active.append((alpha, Output.TINGGI))
-
-        return active
+        penalti_dua = 1.0 if values["kualitas_nilai"] >= 2 else 0.0
+        return [
+            # IPS Kurang selalu TINGGI
+            (
+                min(
+                    mu["ips"]["Kurang"],
+                    mu["kualitas_nilai"]["Bersih"],
+                    mu["pengulangan"]["Normal"],
+                ),
+                Output.TINGGI,
+            ),
+            (
+                min(
+                    mu["ips"]["Kurang"],
+                    mu["kualitas_nilai"]["Bersih"],
+                    mu["pengulangan"]["Mengulang"],
+                ),
+                Output.TINGGI,
+            ),
+            (
+                min(
+                    mu["ips"]["Kurang"],
+                    mu["kualitas_nilai"]["Toleransi"],
+                    mu["pengulangan"]["Normal"],
+                ),
+                Output.TINGGI,
+            ),
+            (
+                min(
+                    mu["ips"]["Kurang"],
+                    mu["kualitas_nilai"]["Toleransi"],
+                    mu["pengulangan"]["Mengulang"],
+                ),
+                Output.TINGGI,
+            ),
+            (
+                min(
+                    mu["ips"]["Kurang"],
+                    mu["kualitas_nilai"]["Tidak Lulus"],
+                    mu["pengulangan"]["Normal"],
+                ),
+                Output.TINGGI,
+            ),
+            (
+                min(
+                    mu["ips"]["Kurang"],
+                    mu["kualitas_nilai"]["Tidak Lulus"],
+                    mu["pengulangan"]["Mengulang"],
+                ),
+                Output.TINGGI,
+            ),
+            # IPS Cukup
+            (
+                min(
+                    mu["ips"]["Cukup"],
+                    mu["kualitas_nilai"]["Bersih"],
+                    mu["pengulangan"]["Normal"],
+                ),
+                Output.RENDAH,
+            ),
+            (
+                min(
+                    mu["ips"]["Cukup"],
+                    mu["kualitas_nilai"]["Bersih"],
+                    mu["pengulangan"]["Mengulang"],
+                ),
+                Output.TINGGI,
+            ),
+            (min(toleransi, penalti_dua), Output.SEDANG),
+            (min(toleransi, 1.0 - penalti_dua), Output.RENDAH),
+            (
+                min(
+                    mu["ips"]["Cukup"],
+                    mu["kualitas_nilai"]["Toleransi"],
+                    mu["pengulangan"]["Mengulang"],
+                ),
+                Output.TINGGI,
+            ),
+            (
+                min(
+                    mu["ips"]["Cukup"],
+                    mu["kualitas_nilai"]["Tidak Lulus"],
+                    mu["pengulangan"]["Normal"],
+                ),
+                Output.TINGGI,
+            ),
+            (
+                min(
+                    mu["ips"]["Cukup"],
+                    mu["kualitas_nilai"]["Tidak Lulus"],
+                    mu["pengulangan"]["Mengulang"],
+                ),
+                Output.TINGGI,
+            ),
+            # IPS Baik
+            (
+                min(
+                    mu["ips"]["Baik"],
+                    mu["kualitas_nilai"]["Bersih"],
+                    mu["pengulangan"]["Normal"],
+                ),
+                Output.AMAN,
+            ),
+            (
+                min(
+                    mu["ips"]["Baik"],
+                    mu["kualitas_nilai"]["Bersih"],
+                    mu["pengulangan"]["Mengulang"],
+                ),
+                Output.TINGGI,
+            ),
+            (
+                min(
+                    mu["ips"]["Baik"],
+                    mu["kualitas_nilai"]["Toleransi"],
+                    mu["pengulangan"]["Normal"],
+                ),
+                Output.RENDAH,
+            ),
+            (
+                min(
+                    mu["ips"]["Baik"],
+                    mu["kualitas_nilai"]["Toleransi"],
+                    mu["pengulangan"]["Mengulang"],
+                ),
+                Output.TINGGI,
+            ),
+            (
+                min(
+                    mu["ips"]["Baik"],
+                    mu["kualitas_nilai"]["Tidak Lulus"],
+                    mu["pengulangan"]["Normal"],
+                ),
+                Output.TINGGI,
+            ),
+            (
+                min(
+                    mu["ips"]["Baik"],
+                    mu["kualitas_nilai"]["Tidak Lulus"],
+                    mu["pengulangan"]["Mengulang"],
+                ),
+                Output.TINGGI,
+            ),
+        ]

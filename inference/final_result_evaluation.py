@@ -29,16 +29,11 @@ class FinalResult:
 
     @property
     def profile(self) -> str:
-        categories = {result["kategori"] for result in self.subsystems()}
+        categories = [result["kategori"] for result in self.subsystems()]
         if not categories:
             return TIDAK_ADA_DATA
-        if TINGGI in categories:
-            return TINGGI
-        if SEDANG in categories:
-            return SEDANG
-        if RENDAH in categories:
-            return RENDAH
-        return AMAN
+        priority = {AMAN: 0, RENDAH: 1, SEDANG: 2, TINGGI: 3}
+        return max(categories, key=priority.get)
 
     def to_dict(self) -> dict[str, Any]:
         return {

@@ -34,132 +34,94 @@ class Administratif(Subsystem):
         }
 
     def rules(self, mu, values):
-        active = []
-
-        # Aktif Normal
-        alpha = min(
-            mu["status"]["Aktif Normal"],
-            mu["sisa_masa_studi"]["Longgar"],
-        )
-        if alpha > 0:
-            active.append((alpha, Output.AMAN))
-        alpha = min(
-            mu["status"]["Aktif Normal"],
-            mu["sisa_masa_studi"]["Menipis"],
-        )
-        if alpha > 0:
-            active.append((alpha, Output.SEDANG))
-        alpha = min(
-            mu["status"]["Aktif Normal"],
-            mu["sisa_masa_studi"]["Kritis"],
-        )
-        if alpha > 0:
-            active.append((alpha, Output.TINGGI))
-        alpha = min(
-            mu["status"]["Aktif Normal"],
-            mu["sisa_masa_studi"]["Habis"],
-        )
-        if alpha > 0:
-            active.append((alpha, Output.TINGGI))
-        # Cuti Non-Akademik
-        alpha = min(
-            mu["status"]["Cuti Non-Akademik"],
-            mu["sisa_masa_studi"]["Longgar"],
-        )
-        if alpha > 0:
-            active.append((alpha, Output.RENDAH))
-        alpha = min(
-            mu["status"]["Cuti Non-Akademik"],
-            mu["sisa_masa_studi"]["Menipis"],
-        )
-        if alpha > 0:
-            active.append((alpha, Output.SEDANG))
-        alpha = min(
-            mu["status"]["Cuti Non-Akademik"],
-            mu["sisa_masa_studi"]["Kritis"],
-        )
-        if alpha > 0:
-            active.append((alpha, Output.TINGGI))
-        alpha = min(
-            mu["status"]["Cuti Non-Akademik"],
-            mu["sisa_masa_studi"]["Habis"],
-        )
-        if alpha > 0:
-            active.append((alpha, Output.TINGGI))
-        # Cuti Akademik
-        alpha = min(
-            mu["status"]["Cuti Akademik"],
-            mu["sisa_masa_studi"]["Longgar"],
-        )
-        if alpha > 0:
-            active.append((alpha, Output.SEDANG))
-        alpha = min(
-            mu["status"]["Cuti Akademik"],
-            mu["sisa_masa_studi"]["Menipis"],
-        )
-        if alpha > 0:
-            active.append((alpha, Output.SEDANG))
-        alpha = min(
-            mu["status"]["Cuti Akademik"],
-            mu["sisa_masa_studi"]["Kritis"],
-        )
-        if alpha > 0:
-            active.append((alpha, Output.TINGGI))
-        alpha = min(
-            mu["status"]["Cuti Akademik"],
-            mu["sisa_masa_studi"]["Habis"],
-        )
-        if alpha > 0:
-            active.append((alpha, Output.TINGGI))
-        # Mangkir 1x
-        alpha = min(
-            mu["status"]["Mangkir 1x"],
-            mu["sisa_masa_studi"]["Longgar"],
-        )
-        if alpha > 0:
-            active.append((alpha, Output.TINGGI))
-        alpha = min(
-            mu["status"]["Mangkir 1x"],
-            mu["sisa_masa_studi"]["Menipis"],
-        )
-        if alpha > 0:
-            active.append((alpha, Output.TINGGI))
-        alpha = min(
-            mu["status"]["Mangkir 1x"],
-            mu["sisa_masa_studi"]["Kritis"],
-        )
-        if alpha > 0:
-            active.append((alpha, Output.TINGGI))
-        alpha = min(
-            mu["status"]["Mangkir 1x"],
-            mu["sisa_masa_studi"]["Habis"],
-        )
-        if alpha > 0:
-            active.append((alpha, Output.TINGGI))
-        # Mangkir Beruntun
-        alpha = min(
-            mu["status"]["Mangkir Beruntun"],
-            mu["sisa_masa_studi"]["Longgar"],
-        )
-        if alpha > 0:
-            active.append((alpha, Output.TINGGI))
-        alpha = min(
-            mu["status"]["Mangkir Beruntun"],
-            mu["sisa_masa_studi"]["Menipis"],
-        )
-        if alpha > 0:
-            active.append((alpha, Output.TINGGI))
-        alpha = min(
-            mu["status"]["Mangkir Beruntun"],
-            mu["sisa_masa_studi"]["Kritis"],
-        )
-        if alpha > 0:
-            active.append((alpha, Output.TINGGI))
-        alpha = min(
-            mu["status"]["Mangkir Beruntun"],
-            mu["sisa_masa_studi"]["Habis"],
-        )
-        if alpha > 0:
-            active.append((alpha, Output.TINGGI))
-
-        return active
+        return [
+            # Aktif Normal
+            (
+                min(mu["status"]["Aktif Normal"], mu["sisa_masa_studi"]["Longgar"]),
+                Output.AMAN,
+            ),
+            (
+                min(mu["status"]["Aktif Normal"], mu["sisa_masa_studi"]["Menipis"]),
+                Output.SEDANG,
+            ),
+            (
+                min(mu["status"]["Aktif Normal"], mu["sisa_masa_studi"]["Kritis"]),
+                Output.TINGGI,
+            ),
+            (
+                min(mu["status"]["Aktif Normal"], mu["sisa_masa_studi"]["Habis"]),
+                Output.TINGGI,
+            ),
+            # Cuti Non-Akademik
+            (
+                min(
+                    mu["status"]["Cuti Non-Akademik"], mu["sisa_masa_studi"]["Longgar"]
+                ),
+                Output.RENDAH,
+            ),
+            (
+                min(
+                    mu["status"]["Cuti Non-Akademik"], mu["sisa_masa_studi"]["Menipis"]
+                ),
+                Output.SEDANG,
+            ),
+            (
+                min(mu["status"]["Cuti Non-Akademik"], mu["sisa_masa_studi"]["Kritis"]),
+                Output.TINGGI,
+            ),
+            (
+                min(mu["status"]["Cuti Non-Akademik"], mu["sisa_masa_studi"]["Habis"]),
+                Output.TINGGI,
+            ),
+            # Cuti Akademik
+            (
+                min(mu["status"]["Cuti Akademik"], mu["sisa_masa_studi"]["Longgar"]),
+                Output.SEDANG,
+            ),
+            (
+                min(mu["status"]["Cuti Akademik"], mu["sisa_masa_studi"]["Menipis"]),
+                Output.SEDANG,
+            ),
+            (
+                min(mu["status"]["Cuti Akademik"], mu["sisa_masa_studi"]["Kritis"]),
+                Output.TINGGI,
+            ),
+            (
+                min(mu["status"]["Cuti Akademik"], mu["sisa_masa_studi"]["Habis"]),
+                Output.TINGGI,
+            ),
+            # Mangkir 1x
+            (
+                min(mu["status"]["Mangkir 1x"], mu["sisa_masa_studi"]["Longgar"]),
+                Output.TINGGI,
+            ),
+            (
+                min(mu["status"]["Mangkir 1x"], mu["sisa_masa_studi"]["Menipis"]),
+                Output.TINGGI,
+            ),
+            (
+                min(mu["status"]["Mangkir 1x"], mu["sisa_masa_studi"]["Kritis"]),
+                Output.TINGGI,
+            ),
+            (
+                min(mu["status"]["Mangkir 1x"], mu["sisa_masa_studi"]["Habis"]),
+                Output.TINGGI,
+            ),
+            # Mangkir Beruntun
+            (
+                min(mu["status"]["Mangkir Beruntun"], mu["sisa_masa_studi"]["Longgar"]),
+                Output.TINGGI,
+            ),
+            (
+                min(mu["status"]["Mangkir Beruntun"], mu["sisa_masa_studi"]["Menipis"]),
+                Output.TINGGI,
+            ),
+            (
+                min(mu["status"]["Mangkir Beruntun"], mu["sisa_masa_studi"]["Kritis"]),
+                Output.TINGGI,
+            ),
+            (
+                min(mu["status"]["Mangkir Beruntun"], mu["sisa_masa_studi"]["Habis"]),
+                Output.TINGGI,
+            ),
+        ]

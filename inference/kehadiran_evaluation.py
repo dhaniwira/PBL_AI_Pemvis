@@ -39,346 +39,392 @@ class Kehadiran(Subsystem):
         }
 
     def rules(self, mu, values):
-        active = []
-
-        # Alfa Sedikit
-        alpha = min(
-            mu["alfa_mk"]["Sedikit"],
-            mu["akumulasi_menit"]["Sedikit"],
-            mu["jam_gabungan"]["Sedikit"],
-        )
-        if alpha > 0:
-            active.append((alpha, Output.AMAN))
-        alpha = min(
-            mu["alfa_mk"]["Sedikit"],
-            mu["akumulasi_menit"]["Sedikit"],
-            mu["jam_gabungan"]["Sedang"],
-        )
-        if alpha > 0:
-            active.append((alpha, Output.RENDAH))
-        alpha = min(
-            mu["alfa_mk"]["Sedikit"],
-            mu["akumulasi_menit"]["Sedikit"],
-            mu["jam_gabungan"]["Banyak"],
-        )
-        if alpha > 0:
-            active.append((alpha, Output.SEDANG))
-        alpha = min(
-            mu["alfa_mk"]["Sedikit"],
-            mu["akumulasi_menit"]["Sedikit"],
-            mu["jam_gabungan"]["Melebihi Batas"],
-        )
-        if alpha > 0:
-            active.append((alpha, Output.TINGGI))
-        alpha = min(
-            mu["alfa_mk"]["Sedikit"],
-            mu["akumulasi_menit"]["Sedang"],
-            mu["jam_gabungan"]["Sedikit"],
-        )
-        if alpha > 0:
-            active.append((alpha, Output.RENDAH))
-        alpha = min(
-            mu["alfa_mk"]["Sedikit"],
-            mu["akumulasi_menit"]["Sedang"],
-            mu["jam_gabungan"]["Sedang"],
-        )
-        if alpha > 0:
-            active.append((alpha, Output.RENDAH))
-        alpha = min(
-            mu["alfa_mk"]["Sedikit"],
-            mu["akumulasi_menit"]["Sedang"],
-            mu["jam_gabungan"]["Banyak"],
-        )
-        if alpha > 0:
-            active.append((alpha, Output.SEDANG))
-        alpha = min(
-            mu["alfa_mk"]["Sedikit"],
-            mu["akumulasi_menit"]["Sedang"],
-            mu["jam_gabungan"]["Melebihi Batas"],
-        )
-        if alpha > 0:
-            active.append((alpha, Output.TINGGI))
-        alpha = min(
-            mu["alfa_mk"]["Sedikit"],
-            mu["akumulasi_menit"]["Banyak (SP I)"],
-            mu["jam_gabungan"]["Sedikit"],
-        )
-        if alpha > 0:
-            active.append((alpha, Output.SEDANG))
-        alpha = min(
-            mu["alfa_mk"]["Sedikit"],
-            mu["akumulasi_menit"]["Banyak (SP I)"],
-            mu["jam_gabungan"]["Sedang"],
-        )
-        if alpha > 0:
-            active.append((alpha, Output.SEDANG))
-        alpha = min(
-            mu["alfa_mk"]["Sedikit"],
-            mu["akumulasi_menit"]["Banyak (SP I)"],
-            mu["jam_gabungan"]["Banyak"],
-        )
-        if alpha > 0:
-            active.append((alpha, Output.SEDANG))
-        alpha = min(
-            mu["alfa_mk"]["Sedikit"],
-            mu["akumulasi_menit"]["Banyak (SP I)"],
-            mu["jam_gabungan"]["Melebihi Batas"],
-        )
-        if alpha > 0:
-            active.append((alpha, Output.TINGGI))
-        alpha = min(
-            mu["alfa_mk"]["Sedikit"],
-            mu["akumulasi_menit"]["Kritis (SP II/III/DO)"],
-            mu["jam_gabungan"]["Sedikit"],
-        )
-        if alpha > 0:
-            active.append((alpha, Output.TINGGI))
-        alpha = min(
-            mu["alfa_mk"]["Sedikit"],
-            mu["akumulasi_menit"]["Kritis (SP II/III/DO)"],
-            mu["jam_gabungan"]["Sedang"],
-        )
-        if alpha > 0:
-            active.append((alpha, Output.TINGGI))
-        alpha = min(
-            mu["alfa_mk"]["Sedikit"],
-            mu["akumulasi_menit"]["Kritis (SP II/III/DO)"],
-            mu["jam_gabungan"]["Banyak"],
-        )
-        if alpha > 0:
-            active.append((alpha, Output.TINGGI))
-        alpha = min(
-            mu["alfa_mk"]["Sedikit"],
-            mu["akumulasi_menit"]["Kritis (SP II/III/DO)"],
-            mu["jam_gabungan"]["Melebihi Batas"],
-        )
-        if alpha > 0:
-            active.append((alpha, Output.TINGGI))
-        # Alfa Sedang
-        alpha = min(
-            mu["alfa_mk"]["Sedang"],
-            mu["akumulasi_menit"]["Sedikit"],
-            mu["jam_gabungan"]["Sedikit"],
-        )
-        if alpha > 0:
-            active.append((alpha, Output.RENDAH))
-        alpha = min(
-            mu["alfa_mk"]["Sedang"],
-            mu["akumulasi_menit"]["Sedikit"],
-            mu["jam_gabungan"]["Sedang"],
-        )
-        if alpha > 0:
-            active.append((alpha, Output.RENDAH))
-        alpha = min(
-            mu["alfa_mk"]["Sedang"],
-            mu["akumulasi_menit"]["Sedikit"],
-            mu["jam_gabungan"]["Banyak"],
-        )
-        if alpha > 0:
-            active.append((alpha, Output.SEDANG))
-        alpha = min(
-            mu["alfa_mk"]["Sedang"],
-            mu["akumulasi_menit"]["Sedikit"],
-            mu["jam_gabungan"]["Melebihi Batas"],
-        )
-        if alpha > 0:
-            active.append((alpha, Output.TINGGI))
-        alpha = min(
-            mu["alfa_mk"]["Sedang"],
-            mu["akumulasi_menit"]["Sedang"],
-            mu["jam_gabungan"]["Sedikit"],
-        )
-        if alpha > 0:
-            active.append((alpha, Output.RENDAH))
-        alpha = min(
-            mu["alfa_mk"]["Sedang"],
-            mu["akumulasi_menit"]["Sedang"],
-            mu["jam_gabungan"]["Sedang"],
-        )
-        if alpha > 0:
-            active.append((alpha, Output.RENDAH))
-        alpha = min(
-            mu["alfa_mk"]["Sedang"],
-            mu["akumulasi_menit"]["Sedang"],
-            mu["jam_gabungan"]["Banyak"],
-        )
-        if alpha > 0:
-            active.append((alpha, Output.SEDANG))
-        alpha = min(
-            mu["alfa_mk"]["Sedang"],
-            mu["akumulasi_menit"]["Sedang"],
-            mu["jam_gabungan"]["Melebihi Batas"],
-        )
-        if alpha > 0:
-            active.append((alpha, Output.TINGGI))
-        alpha = min(
-            mu["alfa_mk"]["Sedang"],
-            mu["akumulasi_menit"]["Banyak (SP I)"],
-            mu["jam_gabungan"]["Sedikit"],
-        )
-        if alpha > 0:
-            active.append((alpha, Output.SEDANG))
-        alpha = min(
-            mu["alfa_mk"]["Sedang"],
-            mu["akumulasi_menit"]["Banyak (SP I)"],
-            mu["jam_gabungan"]["Sedang"],
-        )
-        if alpha > 0:
-            active.append((alpha, Output.SEDANG))
-        alpha = min(
-            mu["alfa_mk"]["Sedang"],
-            mu["akumulasi_menit"]["Banyak (SP I)"],
-            mu["jam_gabungan"]["Banyak"],
-        )
-        if alpha > 0:
-            active.append((alpha, Output.SEDANG))
-        alpha = min(
-            mu["alfa_mk"]["Sedang"],
-            mu["akumulasi_menit"]["Banyak (SP I)"],
-            mu["jam_gabungan"]["Melebihi Batas"],
-        )
-        if alpha > 0:
-            active.append((alpha, Output.TINGGI))
-        alpha = min(
-            mu["alfa_mk"]["Sedang"],
-            mu["akumulasi_menit"]["Kritis (SP II/III/DO)"],
-            mu["jam_gabungan"]["Sedikit"],
-        )
-        if alpha > 0:
-            active.append((alpha, Output.TINGGI))
-        alpha = min(
-            mu["alfa_mk"]["Sedang"],
-            mu["akumulasi_menit"]["Kritis (SP II/III/DO)"],
-            mu["jam_gabungan"]["Sedang"],
-        )
-        if alpha > 0:
-            active.append((alpha, Output.TINGGI))
-        alpha = min(
-            mu["alfa_mk"]["Sedang"],
-            mu["akumulasi_menit"]["Kritis (SP II/III/DO)"],
-            mu["jam_gabungan"]["Banyak"],
-        )
-        if alpha > 0:
-            active.append((alpha, Output.TINGGI))
-        alpha = min(
-            mu["alfa_mk"]["Sedang"],
-            mu["akumulasi_menit"]["Kritis (SP II/III/DO)"],
-            mu["jam_gabungan"]["Melebihi Batas"],
-        )
-        if alpha > 0:
-            active.append((alpha, Output.TINGGI))
-        # Alfa Banyak
-        alpha = min(
-            mu["alfa_mk"]["Banyak"],
-            mu["akumulasi_menit"]["Sedikit"],
-            mu["jam_gabungan"]["Sedikit"],
-        )
-        if alpha > 0:
-            active.append((alpha, Output.TINGGI))
-        alpha = min(
-            mu["alfa_mk"]["Banyak"],
-            mu["akumulasi_menit"]["Sedikit"],
-            mu["jam_gabungan"]["Sedang"],
-        )
-        if alpha > 0:
-            active.append((alpha, Output.TINGGI))
-        alpha = min(
-            mu["alfa_mk"]["Banyak"],
-            mu["akumulasi_menit"]["Sedikit"],
-            mu["jam_gabungan"]["Banyak"],
-        )
-        if alpha > 0:
-            active.append((alpha, Output.TINGGI))
-        alpha = min(
-            mu["alfa_mk"]["Banyak"],
-            mu["akumulasi_menit"]["Sedikit"],
-            mu["jam_gabungan"]["Melebihi Batas"],
-        )
-        if alpha > 0:
-            active.append((alpha, Output.TINGGI))
-        alpha = min(
-            mu["alfa_mk"]["Banyak"],
-            mu["akumulasi_menit"]["Sedang"],
-            mu["jam_gabungan"]["Sedikit"],
-        )
-        if alpha > 0:
-            active.append((alpha, Output.TINGGI))
-        alpha = min(
-            mu["alfa_mk"]["Banyak"],
-            mu["akumulasi_menit"]["Sedang"],
-            mu["jam_gabungan"]["Sedang"],
-        )
-        if alpha > 0:
-            active.append((alpha, Output.TINGGI))
-        alpha = min(
-            mu["alfa_mk"]["Banyak"],
-            mu["akumulasi_menit"]["Sedang"],
-            mu["jam_gabungan"]["Banyak"],
-        )
-        if alpha > 0:
-            active.append((alpha, Output.TINGGI))
-        alpha = min(
-            mu["alfa_mk"]["Banyak"],
-            mu["akumulasi_menit"]["Sedang"],
-            mu["jam_gabungan"]["Melebihi Batas"],
-        )
-        if alpha > 0:
-            active.append((alpha, Output.TINGGI))
-        alpha = min(
-            mu["alfa_mk"]["Banyak"],
-            mu["akumulasi_menit"]["Banyak (SP I)"],
-            mu["jam_gabungan"]["Sedikit"],
-        )
-        if alpha > 0:
-            active.append((alpha, Output.TINGGI))
-        alpha = min(
-            mu["alfa_mk"]["Banyak"],
-            mu["akumulasi_menit"]["Banyak (SP I)"],
-            mu["jam_gabungan"]["Sedang"],
-        )
-        if alpha > 0:
-            active.append((alpha, Output.TINGGI))
-        alpha = min(
-            mu["alfa_mk"]["Banyak"],
-            mu["akumulasi_menit"]["Banyak (SP I)"],
-            mu["jam_gabungan"]["Banyak"],
-        )
-        if alpha > 0:
-            active.append((alpha, Output.TINGGI))
-        alpha = min(
-            mu["alfa_mk"]["Banyak"],
-            mu["akumulasi_menit"]["Banyak (SP I)"],
-            mu["jam_gabungan"]["Melebihi Batas"],
-        )
-        if alpha > 0:
-            active.append((alpha, Output.TINGGI))
-        alpha = min(
-            mu["alfa_mk"]["Banyak"],
-            mu["akumulasi_menit"]["Kritis (SP II/III/DO)"],
-            mu["jam_gabungan"]["Sedikit"],
-        )
-        if alpha > 0:
-            active.append((alpha, Output.TINGGI))
-        alpha = min(
-            mu["alfa_mk"]["Banyak"],
-            mu["akumulasi_menit"]["Kritis (SP II/III/DO)"],
-            mu["jam_gabungan"]["Sedang"],
-        )
-        if alpha > 0:
-            active.append((alpha, Output.TINGGI))
-        alpha = min(
-            mu["alfa_mk"]["Banyak"],
-            mu["akumulasi_menit"]["Kritis (SP II/III/DO)"],
-            mu["jam_gabungan"]["Banyak"],
-        )
-        if alpha > 0:
-            active.append((alpha, Output.TINGGI))
-        alpha = min(
-            mu["alfa_mk"]["Banyak"],
-            mu["akumulasi_menit"]["Kritis (SP II/III/DO)"],
-            mu["jam_gabungan"]["Melebihi Batas"],
-        )
-        if alpha > 0:
-            active.append((alpha, Output.TINGGI))
-
-        return active
+        return [
+            # Alfa Sedikit
+            (
+                min(
+                    mu["alfa_mk"]["Sedikit"],
+                    mu["akumulasi_menit"]["Sedikit"],
+                    mu["jam_gabungan"]["Sedikit"],
+                ),
+                Output.AMAN,
+            ),
+            (
+                min(
+                    mu["alfa_mk"]["Sedikit"],
+                    mu["akumulasi_menit"]["Sedikit"],
+                    mu["jam_gabungan"]["Sedang"],
+                ),
+                Output.RENDAH,
+            ),
+            (
+                min(
+                    mu["alfa_mk"]["Sedikit"],
+                    mu["akumulasi_menit"]["Sedikit"],
+                    mu["jam_gabungan"]["Banyak"],
+                ),
+                Output.SEDANG,
+            ),
+            (
+                min(
+                    mu["alfa_mk"]["Sedikit"],
+                    mu["akumulasi_menit"]["Sedikit"],
+                    mu["jam_gabungan"]["Melebihi Batas"],
+                ),
+                Output.TINGGI,
+            ),
+            (
+                min(
+                    mu["alfa_mk"]["Sedikit"],
+                    mu["akumulasi_menit"]["Sedang"],
+                    mu["jam_gabungan"]["Sedikit"],
+                ),
+                Output.RENDAH,
+            ),
+            (
+                min(
+                    mu["alfa_mk"]["Sedikit"],
+                    mu["akumulasi_menit"]["Sedang"],
+                    mu["jam_gabungan"]["Sedang"],
+                ),
+                Output.RENDAH,
+            ),
+            (
+                min(
+                    mu["alfa_mk"]["Sedikit"],
+                    mu["akumulasi_menit"]["Sedang"],
+                    mu["jam_gabungan"]["Banyak"],
+                ),
+                Output.SEDANG,
+            ),
+            (
+                min(
+                    mu["alfa_mk"]["Sedikit"],
+                    mu["akumulasi_menit"]["Sedang"],
+                    mu["jam_gabungan"]["Melebihi Batas"],
+                ),
+                Output.TINGGI,
+            ),
+            (
+                min(
+                    mu["alfa_mk"]["Sedikit"],
+                    mu["akumulasi_menit"]["Banyak (SP I)"],
+                    mu["jam_gabungan"]["Sedikit"],
+                ),
+                Output.SEDANG,
+            ),
+            (
+                min(
+                    mu["alfa_mk"]["Sedikit"],
+                    mu["akumulasi_menit"]["Banyak (SP I)"],
+                    mu["jam_gabungan"]["Sedang"],
+                ),
+                Output.SEDANG,
+            ),
+            (
+                min(
+                    mu["alfa_mk"]["Sedikit"],
+                    mu["akumulasi_menit"]["Banyak (SP I)"],
+                    mu["jam_gabungan"]["Banyak"],
+                ),
+                Output.SEDANG,
+            ),
+            (
+                min(
+                    mu["alfa_mk"]["Sedikit"],
+                    mu["akumulasi_menit"]["Banyak (SP I)"],
+                    mu["jam_gabungan"]["Melebihi Batas"],
+                ),
+                Output.TINGGI,
+            ),
+            (
+                min(
+                    mu["alfa_mk"]["Sedikit"],
+                    mu["akumulasi_menit"]["Kritis (SP II/III/DO)"],
+                    mu["jam_gabungan"]["Sedikit"],
+                ),
+                Output.TINGGI,
+            ),
+            (
+                min(
+                    mu["alfa_mk"]["Sedikit"],
+                    mu["akumulasi_menit"]["Kritis (SP II/III/DO)"],
+                    mu["jam_gabungan"]["Sedang"],
+                ),
+                Output.TINGGI,
+            ),
+            (
+                min(
+                    mu["alfa_mk"]["Sedikit"],
+                    mu["akumulasi_menit"]["Kritis (SP II/III/DO)"],
+                    mu["jam_gabungan"]["Banyak"],
+                ),
+                Output.TINGGI,
+            ),
+            (
+                min(
+                    mu["alfa_mk"]["Sedikit"],
+                    mu["akumulasi_menit"]["Kritis (SP II/III/DO)"],
+                    mu["jam_gabungan"]["Melebihi Batas"],
+                ),
+                Output.TINGGI,
+            ),
+            # Alfa Sedang
+            (
+                min(
+                    mu["alfa_mk"]["Sedang"],
+                    mu["akumulasi_menit"]["Sedikit"],
+                    mu["jam_gabungan"]["Sedikit"],
+                ),
+                Output.RENDAH,
+            ),
+            (
+                min(
+                    mu["alfa_mk"]["Sedang"],
+                    mu["akumulasi_menit"]["Sedikit"],
+                    mu["jam_gabungan"]["Sedang"],
+                ),
+                Output.RENDAH,
+            ),
+            (
+                min(
+                    mu["alfa_mk"]["Sedang"],
+                    mu["akumulasi_menit"]["Sedikit"],
+                    mu["jam_gabungan"]["Banyak"],
+                ),
+                Output.SEDANG,
+            ),
+            (
+                min(
+                    mu["alfa_mk"]["Sedang"],
+                    mu["akumulasi_menit"]["Sedikit"],
+                    mu["jam_gabungan"]["Melebihi Batas"],
+                ),
+                Output.TINGGI,
+            ),
+            (
+                min(
+                    mu["alfa_mk"]["Sedang"],
+                    mu["akumulasi_menit"]["Sedang"],
+                    mu["jam_gabungan"]["Sedikit"],
+                ),
+                Output.RENDAH,
+            ),
+            (
+                min(
+                    mu["alfa_mk"]["Sedang"],
+                    mu["akumulasi_menit"]["Sedang"],
+                    mu["jam_gabungan"]["Sedang"],
+                ),
+                Output.RENDAH,
+            ),
+            (
+                min(
+                    mu["alfa_mk"]["Sedang"],
+                    mu["akumulasi_menit"]["Sedang"],
+                    mu["jam_gabungan"]["Banyak"],
+                ),
+                Output.SEDANG,
+            ),
+            (
+                min(
+                    mu["alfa_mk"]["Sedang"],
+                    mu["akumulasi_menit"]["Sedang"],
+                    mu["jam_gabungan"]["Melebihi Batas"],
+                ),
+                Output.TINGGI,
+            ),
+            (
+                min(
+                    mu["alfa_mk"]["Sedang"],
+                    mu["akumulasi_menit"]["Banyak (SP I)"],
+                    mu["jam_gabungan"]["Sedikit"],
+                ),
+                Output.SEDANG,
+            ),
+            (
+                min(
+                    mu["alfa_mk"]["Sedang"],
+                    mu["akumulasi_menit"]["Banyak (SP I)"],
+                    mu["jam_gabungan"]["Sedang"],
+                ),
+                Output.SEDANG,
+            ),
+            (
+                min(
+                    mu["alfa_mk"]["Sedang"],
+                    mu["akumulasi_menit"]["Banyak (SP I)"],
+                    mu["jam_gabungan"]["Banyak"],
+                ),
+                Output.SEDANG,
+            ),
+            (
+                min(
+                    mu["alfa_mk"]["Sedang"],
+                    mu["akumulasi_menit"]["Banyak (SP I)"],
+                    mu["jam_gabungan"]["Melebihi Batas"],
+                ),
+                Output.TINGGI,
+            ),
+            (
+                min(
+                    mu["alfa_mk"]["Sedang"],
+                    mu["akumulasi_menit"]["Kritis (SP II/III/DO)"],
+                    mu["jam_gabungan"]["Sedikit"],
+                ),
+                Output.TINGGI,
+            ),
+            (
+                min(
+                    mu["alfa_mk"]["Sedang"],
+                    mu["akumulasi_menit"]["Kritis (SP II/III/DO)"],
+                    mu["jam_gabungan"]["Sedang"],
+                ),
+                Output.TINGGI,
+            ),
+            (
+                min(
+                    mu["alfa_mk"]["Sedang"],
+                    mu["akumulasi_menit"]["Kritis (SP II/III/DO)"],
+                    mu["jam_gabungan"]["Banyak"],
+                ),
+                Output.TINGGI,
+            ),
+            (
+                min(
+                    mu["alfa_mk"]["Sedang"],
+                    mu["akumulasi_menit"]["Kritis (SP II/III/DO)"],
+                    mu["jam_gabungan"]["Melebihi Batas"],
+                ),
+                Output.TINGGI,
+            ),
+            # Alfa Banyak
+            (
+                min(
+                    mu["alfa_mk"]["Banyak"],
+                    mu["akumulasi_menit"]["Sedikit"],
+                    mu["jam_gabungan"]["Sedikit"],
+                ),
+                Output.TINGGI,
+            ),
+            (
+                min(
+                    mu["alfa_mk"]["Banyak"],
+                    mu["akumulasi_menit"]["Sedikit"],
+                    mu["jam_gabungan"]["Sedang"],
+                ),
+                Output.TINGGI,
+            ),
+            (
+                min(
+                    mu["alfa_mk"]["Banyak"],
+                    mu["akumulasi_menit"]["Sedikit"],
+                    mu["jam_gabungan"]["Banyak"],
+                ),
+                Output.TINGGI,
+            ),
+            (
+                min(
+                    mu["alfa_mk"]["Banyak"],
+                    mu["akumulasi_menit"]["Sedikit"],
+                    mu["jam_gabungan"]["Melebihi Batas"],
+                ),
+                Output.TINGGI,
+            ),
+            (
+                min(
+                    mu["alfa_mk"]["Banyak"],
+                    mu["akumulasi_menit"]["Sedang"],
+                    mu["jam_gabungan"]["Sedikit"],
+                ),
+                Output.TINGGI,
+            ),
+            (
+                min(
+                    mu["alfa_mk"]["Banyak"],
+                    mu["akumulasi_menit"]["Sedang"],
+                    mu["jam_gabungan"]["Sedang"],
+                ),
+                Output.TINGGI,
+            ),
+            (
+                min(
+                    mu["alfa_mk"]["Banyak"],
+                    mu["akumulasi_menit"]["Sedang"],
+                    mu["jam_gabungan"]["Banyak"],
+                ),
+                Output.TINGGI,
+            ),
+            (
+                min(
+                    mu["alfa_mk"]["Banyak"],
+                    mu["akumulasi_menit"]["Sedang"],
+                    mu["jam_gabungan"]["Melebihi Batas"],
+                ),
+                Output.TINGGI,
+            ),
+            (
+                min(
+                    mu["alfa_mk"]["Banyak"],
+                    mu["akumulasi_menit"]["Banyak (SP I)"],
+                    mu["jam_gabungan"]["Sedikit"],
+                ),
+                Output.TINGGI,
+            ),
+            (
+                min(
+                    mu["alfa_mk"]["Banyak"],
+                    mu["akumulasi_menit"]["Banyak (SP I)"],
+                    mu["jam_gabungan"]["Sedang"],
+                ),
+                Output.TINGGI,
+            ),
+            (
+                min(
+                    mu["alfa_mk"]["Banyak"],
+                    mu["akumulasi_menit"]["Banyak (SP I)"],
+                    mu["jam_gabungan"]["Banyak"],
+                ),
+                Output.TINGGI,
+            ),
+            (
+                min(
+                    mu["alfa_mk"]["Banyak"],
+                    mu["akumulasi_menit"]["Banyak (SP I)"],
+                    mu["jam_gabungan"]["Melebihi Batas"],
+                ),
+                Output.TINGGI,
+            ),
+            (
+                min(
+                    mu["alfa_mk"]["Banyak"],
+                    mu["akumulasi_menit"]["Kritis (SP II/III/DO)"],
+                    mu["jam_gabungan"]["Sedikit"],
+                ),
+                Output.TINGGI,
+            ),
+            (
+                min(
+                    mu["alfa_mk"]["Banyak"],
+                    mu["akumulasi_menit"]["Kritis (SP II/III/DO)"],
+                    mu["jam_gabungan"]["Sedang"],
+                ),
+                Output.TINGGI,
+            ),
+            (
+                min(
+                    mu["alfa_mk"]["Banyak"],
+                    mu["akumulasi_menit"]["Kritis (SP II/III/DO)"],
+                    mu["jam_gabungan"]["Banyak"],
+                ),
+                Output.TINGGI,
+            ),
+            (
+                min(
+                    mu["alfa_mk"]["Banyak"],
+                    mu["akumulasi_menit"]["Kritis (SP II/III/DO)"],
+                    mu["jam_gabungan"]["Melebihi Batas"],
+                ),
+                Output.TINGGI,
+            ),
+        ]

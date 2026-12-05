@@ -55,15 +55,11 @@ def fuzzify_all(
     return {name: fuzzify_value(name, value, sets) for name, value in values.items()}
 
 
-def clamp(value: float) -> float:
-    return max(0.0, min(1.0, value))
-
-
-def sugeno(active: list[tuple[float, Output]]) -> float | None:
-    total = sum(alpha for alpha, _ in active)
+def sugeno(rules: list[tuple[float, Output]]) -> float | None:
+    total = sum(alpha for alpha, _ in rules)
     if total == 0:
         return None
-    return sum(alpha * consequence for alpha, consequence in active) / total
+    return sum(alpha * consequence for alpha, consequence in rules) / total
 
 
 def category(score: float | None) -> str | None:
@@ -98,6 +94,5 @@ class Subsystem:
             return None
 
         mu = fuzzify_all(values, self.sets)
-        active = [(clamp(alpha), output) for alpha, output in self.rules(mu, values)]
-        score = sugeno(active)
+        score = sugeno(self.rules(mu, values))
         return {"skor": score, "kategori": category(score)}
