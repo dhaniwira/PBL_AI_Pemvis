@@ -5,7 +5,7 @@ from typing import Any
 from inference.administratif_evaluation import Administratif
 from inference.akademik_evaluation import Akademik
 from inference.kehadiran_evaluation import Kehadiran
-from inference.subsystem import TIDAK_ADA_DATA, worst
+from inference.subsystem import AMAN, RENDAH, SEDANG, TIDAK_ADA_DATA, TINGGI
 
 
 class FinalResult:
@@ -24,14 +24,21 @@ class FinalResult:
 
     @property
     def score(self) -> float | None:
-        return max((result["skor"] for result in self.subsystems()), default=None)
+        scores = [result["skor"] for result in self.subsystems()]
+        return max(scores) if scores else None
 
     @property
     def profile(self) -> str:
-        available = self.subsystems()
-        if not available:
+        categories = {result["kategori"] for result in self.subsystems()}
+        if not categories:
             return TIDAK_ADA_DATA
-        return worst([result["kategori"] for result in available])
+        if TINGGI in categories:
+            return TINGGI
+        if SEDANG in categories:
+            return SEDANG
+        if RENDAH in categories:
+            return RENDAH
+        return AMAN
 
     def to_dict(self) -> dict[str, Any]:
         return {

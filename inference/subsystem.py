@@ -9,7 +9,6 @@ RENDAH = "RENDAH"
 SEDANG = "SEDANG"
 TINGGI = "TINGGI"
 TIDAK_ADA_DATA = "TIDAK ADA DATA"
-PROFILE = {AMAN: 0, RENDAH: 1, SEDANG: 2, TINGGI: 3}
 
 
 class Output(IntEnum):
@@ -42,11 +41,6 @@ RANGE = {
 
 MembershipFn = Callable[..., float]
 FuzzySets = dict[str, dict[str, tuple[MembershipFn, tuple[float, ...]]]]
-Rule = tuple[Output, Callable[[dict[str, dict[str, float]], dict[str, float]], float]]
-
-
-def singleton(x: float, value: float) -> float:
-    return 1.0 if abs(x - value) < 1e-9 else 0.0
 
 
 def fuzzify_value(name: str, value: float, sets: FuzzySets) -> dict[str, float]:
@@ -84,12 +78,6 @@ def category(score: float | None) -> str | None:
     return TINGGI
 
 
-def worst(categories: list[str]) -> str:
-    if not categories:
-        return TIDAK_ADA_DATA
-    return max(categories, key=lambda value: PROFILE.get(value, -1))
-
-
 class Subsystem:
     sets: ClassVar[FuzzySets] = {}
 
@@ -99,7 +87,9 @@ class Subsystem:
     def values(self) -> dict[str, float] | None:
         raise NotImplementedError
 
-    def rules(self) -> list[Rule]:
+    def rules(
+        self, mu: dict[str, dict[str, float]], values: dict[str, float]
+    ) -> list[tuple[float, Output]]:
         raise NotImplementedError
 
     def evaluate(self) -> dict[str, Any] | None:
@@ -107,12 +97,7 @@ class Subsystem:
         if values is None:
             return None
 
-        memberships = fuzzify_all(values, self.sets)
-        active = []
-        for consequence, condition in self.rules():
-            alpha = clamp(condition(memberships, values))
-            if alpha > 0:
-                active.append((alpha, consequence))
-
+        mu = fuzzify_all(values, self.sets)
+        active = [(clamp(alpha), output) for alpha, output in self.rules(mu, values)]
         score = sugeno(active)
         return {"skor": score, "kategori": category(score)}

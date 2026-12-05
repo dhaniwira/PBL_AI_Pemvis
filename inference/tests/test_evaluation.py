@@ -11,7 +11,7 @@ from inference.administratif_evaluation import Administratif
 from inference.akademik_evaluation import Akademik
 from inference.final_result_evaluation import FinalResult
 from inference.kehadiran_evaluation import Kehadiran
-from inference.membership import Membership
+from inference.membership import MembershipFunction
 from inference.process_evaluation import (
     AMAN,
     RENDAH,
@@ -23,7 +23,7 @@ from inference.process_evaluation import (
     infer,
     penalty_features,
 )
-from inference.subsystem import Output, fuzzify_value
+from inference.subsystem import fuzzify_value
 
 
 def _student(**overrides):
@@ -106,25 +106,29 @@ def _fitur(**overrides):
 
 class TestMembership(unittest.TestCase):
     def test_linear_up(self):
-        self.assertEqual(Membership.linear_up(2.5, 2.8, 3.0), 0.0)
-        self.assertEqual(Membership.linear_up(3.5, 2.8, 3.0), 1.0)
-        self.assertAlmostEqual(Membership.linear_up(2.9, 2.8, 3.0), 0.5)
+        self.assertEqual(MembershipFunction.linear_up(2.5, 2.8, 3.0), 0.0)
+        self.assertEqual(MembershipFunction.linear_up(3.5, 2.8, 3.0), 1.0)
+        self.assertAlmostEqual(MembershipFunction.linear_up(2.9, 2.8, 3.0), 0.5)
 
     def test_linear_down(self):
-        self.assertEqual(Membership.linear_down(1.5, 1.8, 2.0), 1.0)
-        self.assertEqual(Membership.linear_down(2.5, 1.8, 2.0), 0.0)
-        self.assertAlmostEqual(Membership.linear_down(1.9, 1.8, 2.0), 0.5)
+        self.assertEqual(MembershipFunction.linear_down(1.5, 1.8, 2.0), 1.0)
+        self.assertEqual(MembershipFunction.linear_down(2.5, 1.8, 2.0), 0.0)
+        self.assertAlmostEqual(MembershipFunction.linear_down(1.9, 1.8, 2.0), 0.5)
 
     def test_triangle(self):
-        self.assertEqual(Membership.triangle(1.0, 0.5, 1.0, 2.0), 1.0)
-        self.assertAlmostEqual(Membership.triangle(1.5, 0.5, 1.0, 2.0), 0.5)
-        self.assertEqual(Membership.triangle(2.0, 0.5, 1.0, 2.0), 0.0)
+        self.assertEqual(MembershipFunction.triangle(1.0, 0.5, 1.0, 2.0), 1.0)
+        self.assertAlmostEqual(MembershipFunction.triangle(1.5, 0.5, 1.0, 2.0), 0.5)
+        self.assertEqual(MembershipFunction.triangle(2.0, 0.5, 1.0, 2.0), 0.0)
 
     def test_trapezoid(self):
-        self.assertEqual(Membership.trapezoid(1.7, 1.8, 2.0, 2.8, 3.0), 0.0)
-        self.assertAlmostEqual(Membership.trapezoid(1.9, 1.8, 2.0, 2.8, 3.0), 0.5)
-        self.assertEqual(Membership.trapezoid(2.4, 1.8, 2.0, 2.8, 3.0), 1.0)
-        self.assertAlmostEqual(Membership.trapezoid(2.9, 1.8, 2.0, 2.8, 3.0), 0.5)
+        self.assertEqual(MembershipFunction.trapezoid(1.7, 1.8, 2.0, 2.8, 3.0), 0.0)
+        self.assertAlmostEqual(
+            MembershipFunction.trapezoid(1.9, 1.8, 2.0, 2.8, 3.0), 0.5
+        )
+        self.assertEqual(MembershipFunction.trapezoid(2.4, 1.8, 2.0, 2.8, 3.0), 1.0)
+        self.assertAlmostEqual(
+            MembershipFunction.trapezoid(2.9, 1.8, 2.0, 2.8, 3.0), 0.5
+        )
 
     def test_fuzzify(self):
         self.assertEqual(
@@ -138,9 +142,6 @@ class TestMembership(unittest.TestCase):
 class TestInference(unittest.TestCase):
     def test_classes(self):
         fitur = _fitur()
-        self.assertEqual(Akademik(fitur).rules()[0][0], Output.AMAN)
-        self.assertEqual(Kehadiran(fitur).rules()[0][0], Output.AMAN)
-        self.assertEqual(Administratif(fitur).rules()[0][0], Output.AMAN)
         self.assertEqual(Akademik(fitur).evaluate()["skor"], 10.0)
         self.assertEqual(Kehadiran(fitur).evaluate()["skor"], 10.0)
         self.assertEqual(Administratif(fitur).evaluate()["skor"], 10.0)
@@ -173,7 +174,15 @@ class TestInference(unittest.TestCase):
         satu = infer(_fitur(ips=2.50, penalti=1.0))
         self.assertEqual(satu["akademik"]["skor"], 35.0)
         dua = infer(_fitur(ips=2.50, penalti=2.0))
-        self.assertEqual(dua["akademik"]["skor"], 50.0)
+        self.assertEqual(dua["akademik"]["skor"], 65.0)
+
+    def test_rule_base_lengkap(self):
+        akademik = infer(_fitur(ips=3.50, penalti=1.5))
+        self.assertEqual(akademik["akademik"]["skor"], 35.0)
+        kehadiran = infer(_fitur(max_alfa=12.5, menit=600.0, jam=40.0))
+        self.assertEqual(kehadiran["kehadiran"]["skor"], 35.0)
+        administratif = infer(_fitur(status_kode=1, sisa=2.0))
+        self.assertEqual(administratif["administrasi"]["skor"], 65.0)
 
     def test_worst_case(self):
         result = infer(

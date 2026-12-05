@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 
-class Membership:
+class MembershipFunction:
     @staticmethod
     def linear_up(x: float, a: float, b: float) -> float:
         if x <= a:
@@ -37,3 +37,7 @@ class Membership:
         if x < b:
             return (x - a) / (b - a)
         return (d - x) / (d - c)
+
+    @staticmethod
+    def singleton(x: float, value: float) -> float:
+        return 1.0 if abs(x - value) < 1e-9 else 0.0
