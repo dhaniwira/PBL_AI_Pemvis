@@ -1,0 +1,1039 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{amsmath}
+\usepackage{booktabs}
+\usepackage{longtable}
+\usepackage[margin=2.0cm]{geometry}
+
+\title{Formulasi Perhitungan Fuzzy Sugeno: Data Demo \texttt{Sheet2.csv}}
+\author{PVAI}
+\date{}
+
+\begin{document}
+\maketitle
+
+Dokumen ini mengikuti urutan alur kerja sistem: data input, pembobotan dan
+pembentukan fitur, definisi fungsi keanggotaan, nilai keanggotaan setiap data,
+inferensi rule setiap data, lalu perhitungan akhir Sugeno. Semua angka
+dihasilkan dari modul inferensi pada \texttt{inference/} sehingga konsisten
+dengan kode.
+
+Sistem memakai 8 variabel input, 4 himpunan output singleton, dan 86 rule:
+18 rule akademik, 48 rule kehadiran, dan 20 rule administratif. Nilai output
+mengikuti enum \texttt{Output}: AMAN=10, RENDAH=35, SEDANG=65, TINGGI=95.
+
+\section{Data input}
+
+Data mentah berasal dari \texttt{Sheet2.csv}. Kolom identitas dan nilai D/E:
+
+\begin{table}[h]
+\centering
+\small
+\begin{tabular}{llrrrrr}
+\toprule
+NIM & Nama & $D_{\text{UMUM}}$ & $D_{\text{MKKU}}$
+& $D_{\text{MPK}}$ & $E$ & kualitas\_nilai \\
+\midrule
+\texttt{2507419001} & Demo Aman & 0 & 0 & 0 & 0 & 0 \\
+\texttt{2507419002} & Demo Rendah & 0 & 0 & 0 & 0 & 0 \\
+\texttt{2507419003} & Demo Sedang & 2 & 0 & 0 & 0 & 2 \\
+\texttt{2507419004} & Demo Tinggi Akademik & 0 & 1 & 0 & 1 & 6 \\
+\texttt{2507419005} & Demo Tinggi Kehadiran & 0 & 0 & 0 & 0 & 0 \\
+\texttt{2507419006} & Demo Tinggi Administrasi & 0 & 0 & 0 & 0 & 0 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Kolom akademik dan rincian ketidakhadiran:
+
+\begin{table}[h]
+\centering
+\small
+\begin{tabular}{llrrrrr}
+\toprule
+NIM & IPS & Mengulang & Alfa (\%) & Sakit & Izin & Telat (menit) \\
+\midrule
+\texttt{2507419001} & 3.50 & 0 & 6.25\% & 0 & 0 & 0 \\
+\texttt{2507419002} & 2.50 & 0 & 12.50\% & 0 & 0 & 0 \\
+\texttt{2507419003} & 2.20 & 0 & 12.50\% & 0 & 1 & 0 \\
+\texttt{2507419004} & 1.50 & 1 & 6.25\% & 0 & 0 & 0 \\
+\texttt{2507419005} & 3.20 & 0 & 50.00\% & 1 & 2 & 0 \\
+\texttt{2507419006} & 3.00 & 0 & 0.00\% & 0 & 0 & 0 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Kolom akumulasi kehadiran, masa studi, dan status registrasi:
+
+\begin{table}[h]
+\centering
+\small
+\begin{tabular}{llrrrl}
+\toprule
+NIM & Jam & Menit & Sisa studi & status \\
+\midrule
+\texttt{2507419001} & 1.67 & 100 & 12 & 0 (Aktif Normal) \\
+\texttt{2507419002} & 6.67 & 400 & 12 & 0 (Aktif Normal) \\
+\texttt{2507419003} & 10.00 & 500 & 2 & 0 (Aktif Normal) \\
+\texttt{2507419004} & 3.33 & 200 & 11 & 0 (Aktif Normal) \\
+\texttt{2507419005} & 40.00 & 2,000 & 12 & 0 (Aktif Normal) \\
+\texttt{2507419006} & 0.00 & 0 & 1 & 4 (Mangkir Beruntun) \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Pembobotan dan pembentukan fitur}
+
+\subsection{Penalti nilai D/E}
+
+Nilai D dan E dibobot menurut kategori mata kuliah, lalu dibatasi maksimum 10:
+
+\[
+\text{Penalti}=
+(1\times D_{\text{UMUM}})+
+(3\times D_{\text{MPK}})+
+(3\times D_{\text{MKKU}})+
+(3\times E),
+\qquad
+\text{Penalti}=\min(10,\text{hasil}).
+\]
+
+\begin{table}[h]
+\centering
+\small
+\begin{tabular}{llrrrrrr}
+\toprule
+NIM & Perhitungan penalti & Penalti & Alfa & Menit & Jam & Status & Sisa \\
+\midrule
+\texttt{2507419001} & 1(0)+3(0)+3(0)+3(0)=0 & 0 & 6.25\% & 100 & 1.67 & 0 & 12 \\
+\texttt{2507419002} & 1(0)+3(0)+3(0)+3(0)=0 & 0 & 12.5\% & 400 & 6.67 & 0 & 12 \\
+\texttt{2507419003} & 1(2)+3(0)+3(0)+3(0)=2 & 2 & 12.5\% & 500 & 10 & 0 & 2 \\
+\texttt{2507419004} & 1(0)+3(0)+3(1)+3(1)=6 & 6 & 6.25\% & 200 & 3.33 & 0 & 11 \\
+\texttt{2507419005} & 1(0)+3(0)+3(0)+3(0)=0 & 0 & 50\% & 2000 & 40 & 0 & 12 \\
+\texttt{2507419006} & 1(0)+3(0)+3(0)+3(0)=0 & 0 & 0\% & 0 & 0 & 4 & 1 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Nilai \texttt{kualitas\_nilai} pada data input sama dengan penalti hasil
+perhitungan ini.
+
+\subsection{Kehadiran}
+
+Data \texttt{Sheet2.csv} sudah menyajikan agregat kehadiran. Untuk setiap
+mahasiswa, nilai crisp yang dipakai adalah:
+
+\[
+\text{max\_alfa}=\text{kolom \texttt{jumlah\_alfa}}
+=\frac{\max(\text{alfa})}{16}\times 100\%,
+\]
+
+\[
+\text{menit}=\text{kolom \texttt{menit\_akumulasi}}
+=\sum(\text{alfa}+\text{telat})\times\text{sks}\times 50,
+\]
+
+\[
+\text{jam}=\text{kolom \texttt{jam\_akumulasi}}
+=\frac{\sum(\text{alfa}+\text{izin}+\text{sakit})\times\text{sks}\times 50}{60}.
+\]
+
+Satu semester memakai 16 pertemuan dan satu pertemuan bernilai
+$\text{sks}\times 50$ menit.
+
+\subsection{Status registrasi dan sisa masa studi}
+
+Status registrasi dipetakan ke kode crisp berikut:
+
+\begin{table}[h]
+\centering
+\small
+\begin{tabular}{cl}
+\toprule
+Kode & Status \\
+\midrule
+0 & Aktif Normal \\
+1 & Cuti Non-Akademik \\
+2 & Cuti Akademik \\
+3 & Mangkir 1x \\
+4 & Mangkir Beruntun \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Sisa masa studi memakai kolom \texttt{sisa\_studi}. Nilai crisp inilah yang
+difuzzifikasi pada bagian berikutnya.
+
+\section{Fungsi keanggotaan}
+
+\subsection{Ringkasan variabel}
+
+Variabel input dan himpunan fuzzy-nya:
+
+\begin{table}[h]
+\centering
+\small
+\begin{tabular}{ll}
+\toprule
+Variabel & Himpunan fuzzy \\
+\midrule
+IPS & Kurang, Cukup, Baik \\
+Kualitas nilai & Bersih, Toleransi, Tidak Lulus \\
+Pengulangan & Normal, Mengulang \\
+Alfa per mata kuliah & Sedikit, Sedang, Banyak \\
+Akumulasi menit & Sedikit, Sedang, Banyak (SP I), Kritis (SP II/III/DO) \\
+Jam ketidakhadiran & Sedikit, Sedang, Banyak, Melebihi Batas \\
+Status registrasi & Aktif Normal, Cuti Non-Akademik, Cuti Akademik, Mangkir 1x, Mangkir Beruntun \\
+Sisa masa studi & Habis, Kritis, Menipis, Longgar \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Membership input}
+
+\subsubsection{IPS}
+
+\[
+\mu_{\text{ips,Kurang}}(x)=
+\begin{cases}
+1, & x\le1.8,\\
+\dfrac{2.0-x}{0.2}, & 1.8<x<2.0,\\
+0, & x\ge2.0.
+\end{cases}
+\]
+
+\[
+\mu_{\text{ips,Cukup}}(x)=
+\begin{cases}
+0, & x\le1.8 \text{ atau } x\ge3.0,\\
+\dfrac{x-1.8}{0.2}, & 1.8<x<2.0,\\
+1, & 2.0\le x\le2.8,\\
+\dfrac{3.0-x}{0.2}, & 2.8<x<3.0.
+\end{cases}
+\]
+
+\[
+\mu_{\text{ips,Baik}}(x)=
+\begin{cases}
+0, & x\le2.8,\\
+\dfrac{x-2.8}{0.2}, & 2.8<x<3.0,\\
+1, & x\ge3.0.
+\end{cases}
+\]
+
+\subsubsection{Kualitas nilai}
+
+\[
+\mu_{\text{kualitas,Bersih}}(x)=
+\begin{cases}
+1, & x\le0.5,\\
+\dfrac{1.0-x}{0.5}, & 0.5<x<1.0,\\
+0, & x\ge1.0.
+\end{cases}
+\]
+
+\[
+\mu_{\text{kualitas,Toleransi}}(x)=
+\begin{cases}
+0, & x\le0.5 \text{ atau } x\ge2.5,\\
+\dfrac{x-0.5}{0.5}, & 0.5<x<1.0,\\
+1, & 1.0\le x\le2.0,\\
+\dfrac{2.5-x}{0.5}, & 2.0<x<2.5.
+\end{cases}
+\]
+
+\[
+\mu_{\text{kualitas,Tidak Lulus}}(x)=
+\begin{cases}
+0, & x\le2.0,\\
+x-2.0, & 2.0<x<3.0,\\
+1, & x\ge3.0.
+\end{cases}
+\]
+
+\subsubsection{Mengulang}
+
+\[
+\mu_{\text{pengulangan,Normal}}(x)=
+\begin{cases}
+1, & x=0,\\
+0, & x\ne0.
+\end{cases}
+\]
+
+\[
+\mu_{\text{pengulangan,Mengulang}}(x)=
+\begin{cases}
+1, & x=1,\\
+0, & x\ne1.
+\end{cases}
+\]
+
+\subsubsection{Alfa per mata kuliah}
+
+\[
+\mu_{\text{alfa,Sedikit}}(x)=
+\begin{cases}
+1, & x\le8,\\
+\dfrac{10-x}{2}, & 8<x<10,\\
+0, & x\ge10.
+\end{cases}
+\]
+
+\[
+\mu_{\text{alfa,Sedang}}(x)=
+\begin{cases}
+0, & x\le8 \text{ atau } x\ge20,\\
+\dfrac{x-8}{2}, & 8<x<10,\\
+1, & 10\le x\le18,\\
+\dfrac{20-x}{2}, & 18<x<20.
+\end{cases}
+\]
+
+\[
+\mu_{\text{alfa,Banyak}}(x)=
+\begin{cases}
+0, & x\le18,\\
+\dfrac{x-18}{2}, & 18<x<20,\\
+1, & x\ge20.
+\end{cases}
+\]
+
+\subsubsection{Akumulasi menit}
+
+\[
+\mu_{\text{menit,Sedikit}}(x)=
+\begin{cases}
+1, & x\le325,\\
+\dfrac{375-x}{50}, & 325<x<375,\\
+0, & x\ge375.
+\end{cases}
+\]
+
+\[
+\mu_{\text{menit,Sedang}}(x)=
+\begin{cases}
+0, & x\le325 \text{ atau } x\ge750,\\
+\dfrac{x-325}{50}, & 325<x<375,\\
+1, & 375\le x\le700,\\
+\dfrac{750-x}{50}, & 700<x<750.
+\end{cases}
+\]
+
+\[
+\mu_{\text{menit,Banyak SP I}}(x)=
+\begin{cases}
+0, & x\le700 \text{ atau } x\ge1500,\\
+\dfrac{x-700}{50}, & 700<x<750,\\
+1, & 750\le x\le1450,\\
+\dfrac{1500-x}{50}, & 1450<x<1500.
+\end{cases}
+\]
+
+\[
+\mu_{\text{menit,Kritis}}(x)=
+\begin{cases}
+0, & x\le1450,\\
+\dfrac{x-1450}{50}, & 1450<x<1500,\\
+1, & x\ge1500.
+\end{cases}
+\]
+
+\subsubsection{Jam ketidakhadiran}
+
+\[
+\mu_{\text{jam,Sedikit}}(x)=
+\begin{cases}
+1, & x\le33,\\
+\dfrac{38-x}{5}, & 33<x<38,\\
+0, & x\ge38.
+\end{cases}
+\]
+
+\[
+\mu_{\text{jam,Sedang}}(x)=
+\begin{cases}
+0, & x\le33 \text{ atau } x\ge76,\\
+\dfrac{x-33}{5}, & 33<x<38,\\
+1, & 38\le x\le70,\\
+\dfrac{76-x}{6}, & 70<x<76.
+\end{cases}
+\]
+
+\[
+\mu_{\text{jam,Banyak}}(x)=
+\begin{cases}
+0, & x\le70 \text{ atau } x\ge114,\\
+\dfrac{x-70}{6}, & 70<x<76,\\
+1, & 76\le x\le108,\\
+\dfrac{114-x}{6}, & 108<x<114.
+\end{cases}
+\]
+
+\[
+\mu_{\text{jam,Melebihi Batas}}(x)=
+\begin{cases}
+0, & x\le108,\\
+\dfrac{x-108}{6}, & 108<x<114,\\
+1, & x\ge114.
+\end{cases}
+\]
+
+\subsubsection{Status registrasi}
+
+\[
+\mu_{\text{status,Aktif Normal}}(x)=
+\begin{cases}
+1, & x=0,\\
+0, & x\ne0.
+\end{cases}
+\]
+
+\[
+\mu_{\text{status,Cuti Non-Akademik}}(x)=
+\begin{cases}
+1, & x=1,\\
+0, & x\ne1.
+\end{cases}
+\]
+
+\[
+\mu_{\text{status,Cuti Akademik}}(x)=
+\begin{cases}
+1, & x=2,\\
+0, & x\ne2.
+\end{cases}
+\]
+
+\[
+\mu_{\text{status,Mangkir 1x}}(x)=
+\begin{cases}
+1, & x=3,\\
+0, & x\ne3.
+\end{cases}
+\]
+
+\[
+\mu_{\text{status,Mangkir Beruntun}}(x)=
+\begin{cases}
+1, & x=4,\\
+0, & x\ne4.
+\end{cases}
+\]
+
+\subsubsection{Sisa masa studi}
+
+\[
+\mu_{\text{sisa,Habis}}(x)=
+\begin{cases}
+1, & x\le0.5,\\
+\dfrac{1.0-x}{0.5}, & 0.5<x<1.0,\\
+0, & x\ge1.0.
+\end{cases}
+\]
+
+\[
+\mu_{\text{sisa,Kritis}}(x)=
+\begin{cases}
+0, & x\le0.5 \text{ atau } x\ge2.0,\\
+\dfrac{x-0.5}{0.5}, & 0.5<x<1.0,\\
+1, & x=1.0,\\
+2.0-x, & 1.0<x<2.0.
+\end{cases}
+\]
+
+\[
+\mu_{\text{sisa,Menipis}}(x)=
+\begin{cases}
+0, & x\le1.5 \text{ atau } x\ge4.0,\\
+\dfrac{x-1.5}{0.5}, & 1.5<x<2.0,\\
+1, & 2.0\le x\le3.0,\\
+4.0-x, & 3.0<x<4.0.
+\end{cases}
+\]
+
+\[
+\mu_{\text{sisa,Longgar}}(x)=
+\begin{cases}
+0, & x\le3.0,\\
+x-3.0, & 3.0<x<4.0,\\
+1, & x\ge4.0.
+\end{cases}
+\]
+
+\subsection{Membership output per sub-sistem}
+
+Output Sugeno berupa singleton. Setiap kategori output memiliki fungsi
+keanggotaan sendiri:
+
+\begin{longtable}{lll}
+\toprule
+Sub-sistem & Kategori & \(\mu(z)\) \\
+\midrule
+\endhead
+Akademik & AMAN & $1$ jika $z=10$, $0$ jika $z\ne10$ \\
+Akademik & RENDAH & $1$ jika $z=35$, $0$ jika $z\ne35$ \\
+Akademik & SEDANG & $1$ jika $z=65$, $0$ jika $z\ne65$ \\
+Akademik & TINGGI & $1$ jika $z=95$, $0$ jika $z\ne95$ \\
+\midrule
+Kehadiran & AMAN & $1$ jika $z=10$, $0$ jika $z\ne10$ \\
+Kehadiran & RENDAH & $1$ jika $z=35$, $0$ jika $z\ne35$ \\
+Kehadiran & SEDANG & $1$ jika $z=65$, $0$ jika $z\ne65$ \\
+Kehadiran & TINGGI & $1$ jika $z=95$, $0$ jika $z\ne95$ \\
+\midrule
+Administratif & AMAN & $1$ jika $z=10$, $0$ jika $z\ne10$ \\
+Administratif & RENDAH & $1$ jika $z=35$, $0$ jika $z\ne35$ \\
+Administratif & SEDANG & $1$ jika $z=65$, $0$ jika $z\ne65$ \\
+Administratif & TINGGI & $1$ jika $z=95$, $0$ jika $z\ne95$ \\
+\bottomrule
+\end{longtable}
+
+\section{Nilai keanggotaan setiap data}
+
+Setiap data dihitung terhadap seluruh himpunan fuzzy pada variabelnya. Nilai
+$\mu$ ditampilkan per variabel dan per himpunan. Pada data demo, setiap nilai
+crisp berada tepat pada satu himpunan dengan $\mu=1$, sehingga hanya satu rule
+yang aktif pada setiap sub-sistem.
+
+\subsection{2507419001 --- Demo Aman}
+
+\paragraph{Akademik.}
+\begin{itemize}
+\item IPS: $\mu_{\text{ips,Kurang}}(3.5)=0$, $\mu_{\text{ips,Cukup}}(3.5)=0$, $\mu_{\text{ips,Baik}}(3.5)=1$
+\item Kualitas nilai: $\mu_{\text{kualitas,Bersih}}(0)=1$, $\mu_{\text{kualitas,Toleransi}}(0)=0$, $\mu_{\text{kualitas,Tidak Lulus}}(0)=0$
+\item Pengulangan: $\mu_{\text{pengulangan,Normal}}(0)=1$, $\mu_{\text{pengulangan,Mengulang}}(0)=0$
+\end{itemize}
+
+\paragraph{Kehadiran.}
+\begin{itemize}
+\item Alfa: $\mu_{\text{alfa,Sedikit}}(6.25)=1$, $\mu_{\text{alfa,Sedang}}(6.25)=0$, $\mu_{\text{alfa,Banyak}}(6.25)=0$
+\item Menit: $\mu_{\text{menit,Sedikit}}(100)=1$, $\mu_{\text{menit,Sedang}}(100)=0$, $\mu_{\text{menit,Banyak (SP I)}}(100)=0$, $\mu_{\text{menit,Kritis (SP II/III/DO)}}(100)=0$
+\item Jam: $\mu_{\text{jam,Sedikit}}(1.67)=1$, $\mu_{\text{jam,Sedang}}(1.67)=0$, $\mu_{\text{jam,Banyak}}(1.67)=0$, $\mu_{\text{jam,Melebihi Batas}}(1.67)=0$
+\end{itemize}
+
+\paragraph{Administratif.}
+\begin{itemize}
+\item Status: $\mu_{\text{status,Aktif Normal}}(0)=1$, $\mu_{\text{status,Cuti Non-Akademik}}(0)=0$, $\mu_{\text{status,Cuti Akademik}}(0)=0$, $\mu_{\text{status,Mangkir 1x}}(0)=0$, $\mu_{\text{status,Mangkir Beruntun}}(0)=0$
+\item Sisa: $\mu_{\text{sisa,Habis}}(12)=0$, $\mu_{\text{sisa,Kritis}}(12)=0$, $\mu_{\text{sisa,Menipis}}(12)=0$, $\mu_{\text{sisa,Longgar}}(12)=1$
+\end{itemize}
+
+\subsection{2507419002 --- Demo Rendah}
+
+\paragraph{Akademik.}
+\begin{itemize}
+\item IPS: $\mu_{\text{ips,Kurang}}(2.5)=0$, $\mu_{\text{ips,Cukup}}(2.5)=1$, $\mu_{\text{ips,Baik}}(2.5)=0$
+\item Kualitas nilai: $\mu_{\text{kualitas,Bersih}}(0)=1$, $\mu_{\text{kualitas,Toleransi}}(0)=0$, $\mu_{\text{kualitas,Tidak Lulus}}(0)=0$
+\item Pengulangan: $\mu_{\text{pengulangan,Normal}}(0)=1$, $\mu_{\text{pengulangan,Mengulang}}(0)=0$
+\end{itemize}
+
+\paragraph{Kehadiran.}
+\begin{itemize}
+\item Alfa: $\mu_{\text{alfa,Sedikit}}(12.5)=0$, $\mu_{\text{alfa,Sedang}}(12.5)=1$, $\mu_{\text{alfa,Banyak}}(12.5)=0$
+\item Menit: $\mu_{\text{menit,Sedikit}}(400)=0$, $\mu_{\text{menit,Sedang}}(400)=1$, $\mu_{\text{menit,Banyak (SP I)}}(400)=0$, $\mu_{\text{menit,Kritis (SP II/III/DO)}}(400)=0$
+\item Jam: $\mu_{\text{jam,Sedikit}}(6.67)=1$, $\mu_{\text{jam,Sedang}}(6.67)=0$, $\mu_{\text{jam,Banyak}}(6.67)=0$, $\mu_{\text{jam,Melebihi Batas}}(6.67)=0$
+\end{itemize}
+
+\paragraph{Administratif.}
+\begin{itemize}
+\item Status: $\mu_{\text{status,Aktif Normal}}(0)=1$, $\mu_{\text{status,Cuti Non-Akademik}}(0)=0$, $\mu_{\text{status,Cuti Akademik}}(0)=0$, $\mu_{\text{status,Mangkir 1x}}(0)=0$, $\mu_{\text{status,Mangkir Beruntun}}(0)=0$
+\item Sisa: $\mu_{\text{sisa,Habis}}(12)=0$, $\mu_{\text{sisa,Kritis}}(12)=0$, $\mu_{\text{sisa,Menipis}}(12)=0$, $\mu_{\text{sisa,Longgar}}(12)=1$
+\end{itemize}
+
+\subsection{2507419003 --- Demo Sedang}
+
+\paragraph{Akademik.}
+\begin{itemize}
+\item IPS: $\mu_{\text{ips,Kurang}}(2.2)=0$, $\mu_{\text{ips,Cukup}}(2.2)=1$, $\mu_{\text{ips,Baik}}(2.2)=0$
+\item Kualitas nilai: $\mu_{\text{kualitas,Bersih}}(2)=0$, $\mu_{\text{kualitas,Toleransi}}(2)=1$, $\mu_{\text{kualitas,Tidak Lulus}}(2)=0$
+\item Pengulangan: $\mu_{\text{pengulangan,Normal}}(0)=1$, $\mu_{\text{pengulangan,Mengulang}}(0)=0$
+\end{itemize}
+
+\paragraph{Kehadiran.}
+\begin{itemize}
+\item Alfa: $\mu_{\text{alfa,Sedikit}}(12.5)=0$, $\mu_{\text{alfa,Sedang}}(12.5)=1$, $\mu_{\text{alfa,Banyak}}(12.5)=0$
+\item Menit: $\mu_{\text{menit,Sedikit}}(500)=0$, $\mu_{\text{menit,Sedang}}(500)=1$, $\mu_{\text{menit,Banyak (SP I)}}(500)=0$, $\mu_{\text{menit,Kritis (SP II/III/DO)}}(500)=0$
+\item Jam: $\mu_{\text{jam,Sedikit}}(10)=1$, $\mu_{\text{jam,Sedang}}(10)=0$, $\mu_{\text{jam,Banyak}}(10)=0$, $\mu_{\text{jam,Melebihi Batas}}(10)=0$
+\end{itemize}
+
+\paragraph{Administratif.}
+\begin{itemize}
+\item Status: $\mu_{\text{status,Aktif Normal}}(0)=1$, $\mu_{\text{status,Cuti Non-Akademik}}(0)=0$, $\mu_{\text{status,Cuti Akademik}}(0)=0$, $\mu_{\text{status,Mangkir 1x}}(0)=0$, $\mu_{\text{status,Mangkir Beruntun}}(0)=0$
+\item Sisa: $\mu_{\text{sisa,Habis}}(2)=0$, $\mu_{\text{sisa,Kritis}}(2)=0$, $\mu_{\text{sisa,Menipis}}(2)=1$, $\mu_{\text{sisa,Longgar}}(2)=0$
+\end{itemize}
+
+\subsection{2507419004 --- Demo Tinggi Akademik}
+
+\paragraph{Akademik.}
+\begin{itemize}
+\item IPS: $\mu_{\text{ips,Kurang}}(1.5)=1$, $\mu_{\text{ips,Cukup}}(1.5)=0$, $\mu_{\text{ips,Baik}}(1.5)=0$
+\item Kualitas nilai: $\mu_{\text{kualitas,Bersih}}(6)=0$, $\mu_{\text{kualitas,Toleransi}}(6)=0$, $\mu_{\text{kualitas,Tidak Lulus}}(6)=1$
+\item Pengulangan: $\mu_{\text{pengulangan,Normal}}(1)=0$, $\mu_{\text{pengulangan,Mengulang}}(1)=1$
+\end{itemize}
+
+\paragraph{Kehadiran.}
+\begin{itemize}
+\item Alfa: $\mu_{\text{alfa,Sedikit}}(6.25)=1$, $\mu_{\text{alfa,Sedang}}(6.25)=0$, $\mu_{\text{alfa,Banyak}}(6.25)=0$
+\item Menit: $\mu_{\text{menit,Sedikit}}(200)=1$, $\mu_{\text{menit,Sedang}}(200)=0$, $\mu_{\text{menit,Banyak (SP I)}}(200)=0$, $\mu_{\text{menit,Kritis (SP II/III/DO)}}(200)=0$
+\item Jam: $\mu_{\text{jam,Sedikit}}(3.33)=1$, $\mu_{\text{jam,Sedang}}(3.33)=0$, $\mu_{\text{jam,Banyak}}(3.33)=0$, $\mu_{\text{jam,Melebihi Batas}}(3.33)=0$
+\end{itemize}
+
+\paragraph{Administratif.}
+\begin{itemize}
+\item Status: $\mu_{\text{status,Aktif Normal}}(0)=1$, $\mu_{\text{status,Cuti Non-Akademik}}(0)=0$, $\mu_{\text{status,Cuti Akademik}}(0)=0$, $\mu_{\text{status,Mangkir 1x}}(0)=0$, $\mu_{\text{status,Mangkir Beruntun}}(0)=0$
+\item Sisa: $\mu_{\text{sisa,Habis}}(11)=0$, $\mu_{\text{sisa,Kritis}}(11)=0$, $\mu_{\text{sisa,Menipis}}(11)=0$, $\mu_{\text{sisa,Longgar}}(11)=1$
+\end{itemize}
+
+\subsection{2507419005 --- Demo Tinggi Kehadiran}
+
+\paragraph{Akademik.}
+\begin{itemize}
+\item IPS: $\mu_{\text{ips,Kurang}}(3.2)=0$, $\mu_{\text{ips,Cukup}}(3.2)=0$, $\mu_{\text{ips,Baik}}(3.2)=1$
+\item Kualitas nilai: $\mu_{\text{kualitas,Bersih}}(0)=1$, $\mu_{\text{kualitas,Toleransi}}(0)=0$, $\mu_{\text{kualitas,Tidak Lulus}}(0)=0$
+\item Pengulangan: $\mu_{\text{pengulangan,Normal}}(0)=1$, $\mu_{\text{pengulangan,Mengulang}}(0)=0$
+\end{itemize}
+
+\paragraph{Kehadiran.}
+\begin{itemize}
+\item Alfa: $\mu_{\text{alfa,Sedikit}}(50)=0$, $\mu_{\text{alfa,Sedang}}(50)=0$, $\mu_{\text{alfa,Banyak}}(50)=1$
+\item Menit: $\mu_{\text{menit,Sedikit}}(2000)=0$, $\mu_{\text{menit,Sedang}}(2000)=0$, $\mu_{\text{menit,Banyak (SP I)}}(2000)=0$, $\mu_{\text{menit,Kritis (SP II/III/DO)}}(2000)=1$
+\item Jam: $\mu_{\text{jam,Sedikit}}(40)=0$, $\mu_{\text{jam,Sedang}}(40)=1$, $\mu_{\text{jam,Banyak}}(40)=0$, $\mu_{\text{jam,Melebihi Batas}}(40)=0$
+\end{itemize}
+
+\paragraph{Administratif.}
+\begin{itemize}
+\item Status: $\mu_{\text{status,Aktif Normal}}(0)=1$, $\mu_{\text{status,Cuti Non-Akademik}}(0)=0$, $\mu_{\text{status,Cuti Akademik}}(0)=0$, $\mu_{\text{status,Mangkir 1x}}(0)=0$, $\mu_{\text{status,Mangkir Beruntun}}(0)=0$
+\item Sisa: $\mu_{\text{sisa,Habis}}(12)=0$, $\mu_{\text{sisa,Kritis}}(12)=0$, $\mu_{\text{sisa,Menipis}}(12)=0$, $\mu_{\text{sisa,Longgar}}(12)=1$
+\end{itemize}
+
+\subsection{2507419006 --- Demo Tinggi Administrasi}
+
+\paragraph{Akademik.}
+\begin{itemize}
+\item IPS: $\mu_{\text{ips,Kurang}}(3)=0$, $\mu_{\text{ips,Cukup}}(3)=0$, $\mu_{\text{ips,Baik}}(3)=1$
+\item Kualitas nilai: $\mu_{\text{kualitas,Bersih}}(0)=1$, $\mu_{\text{kualitas,Toleransi}}(0)=0$, $\mu_{\text{kualitas,Tidak Lulus}}(0)=0$
+\item Pengulangan: $\mu_{\text{pengulangan,Normal}}(0)=1$, $\mu_{\text{pengulangan,Mengulang}}(0)=0$
+\end{itemize}
+
+\paragraph{Kehadiran.}
+\begin{itemize}
+\item Alfa: $\mu_{\text{alfa,Sedikit}}(0)=1$, $\mu_{\text{alfa,Sedang}}(0)=0$, $\mu_{\text{alfa,Banyak}}(0)=0$
+\item Menit: $\mu_{\text{menit,Sedikit}}(0)=1$, $\mu_{\text{menit,Sedang}}(0)=0$, $\mu_{\text{menit,Banyak (SP I)}}(0)=0$, $\mu_{\text{menit,Kritis (SP II/III/DO)}}(0)=0$
+\item Jam: $\mu_{\text{jam,Sedikit}}(0)=1$, $\mu_{\text{jam,Sedang}}(0)=0$, $\mu_{\text{jam,Banyak}}(0)=0$, $\mu_{\text{jam,Melebihi Batas}}(0)=0$
+\end{itemize}
+
+\paragraph{Administratif.}
+\begin{itemize}
+\item Status: $\mu_{\text{status,Aktif Normal}}(4)=0$, $\mu_{\text{status,Cuti Non-Akademik}}(4)=0$, $\mu_{\text{status,Cuti Akademik}}(4)=0$, $\mu_{\text{status,Mangkir 1x}}(4)=0$, $\mu_{\text{status,Mangkir Beruntun}}(4)=1$
+\item Sisa: $\mu_{\text{sisa,Habis}}(1)=0$, $\mu_{\text{sisa,Kritis}}(1)=1$, $\mu_{\text{sisa,Menipis}}(1)=0$, $\mu_{\text{sisa,Longgar}}(1)=0$
+\end{itemize}
+
+\section{Inferensi rule setiap data}
+
+Nomor rule mengikuti urutan evaluasi di kode: A1--A18 untuk akademik, H1--H48
+untuk kehadiran, dan D1--D20 untuk administratif. Rule A9 adalah kombinasi IPS
+Cukup, kualitas nilai Toleransi, dan pengulangan Normal yang dipisah menjadi
+dua cabang berdasarkan ambang penalti 2.
+
+Untuk setiap sub-sistem, derajat aktivasi dan defuzzifikasi Sugeno dihitung
+sebagai:
+
+\[
+\alpha_i=\min(\mu_1,\dots,\mu_n),
+\qquad
+Z_{\text{sub}}=\frac{\sum_i \alpha_i z_i}{\sum_i \alpha_i}.
+\]
+
+Rule dengan $\alpha=0$ tidak masuk penjumlahan. Berikut rule aktif untuk
+masing-masing data.
+
+\subsection{2507419001 --- Demo Aman}
+
+Rule yang aktif pada setiap sub-sistem beserta nilai $\alpha$, $z$, dan
+$\alpha z$. Semua rule lain memiliki $\alpha=0$ dan tidak masuk perhitungan.
+
+\begin{table}[h]
+\centering
+\footnotesize
+\begin{tabular}{llp{5.2cm}lrrr}
+\toprule
+Sub-sistem & Rule & Kondisi & Output & $\alpha$ & $z$ & $\alpha z$ \\
+\midrule
+Akademik & A13 & IPS Baik $\wedge$ Kualitas nilai Bersih $\wedge$ Pengulangan Normal & \texttt{Output.AMAN}=10 & 1 & 10 & 10 \\
+Kehadiran & H1 & Alfa Sedikit $\wedge$ Menit Sedikit $\wedge$ Jam Sedikit & \texttt{Output.AMAN}=10 & 1 & 10 & 10 \\
+Administratif & D1 & Status Aktif Normal $\wedge$ Sisa Longgar & \texttt{Output.AMAN}=10 & 1 & 10 & 10 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Nilai $\alpha$ dihitung dari derajat keanggotaan rule tersebut:
+
+\begin{align*}
+\alpha_{A13}=\min\left(\mu_{\text{ips,Baik}}(3.5),\mu_{\text{kualitas,Bersih}}(0),\mu_{\text{pengulangan,Normal}}(0)\right)=\min(1,1,1)=1. \\
+\alpha_{H1}=\min\left(\mu_{\text{alfa,Sedikit}}(6.25),\mu_{\text{menit,Sedikit}}(100),\mu_{\text{jam,Sedikit}}(1.67)\right)=\min(1,1,1)=1. \\
+\alpha_{D1}=\min\left(\mu_{\text{status,Aktif Normal}}(0),\mu_{\text{sisa,Longgar}}(12)\right)=\min(1,1)=1.
+\end{align*}
+
+Defuzzifikasi Sugeno tiap sub-sistem:
+
+\[
+Z_{\text{akademik}}=\frac{1\cdot 10}{1}=10 \quad Z_{\text{kehadiran}}=\frac{1\cdot 10}{1}=10 \quad Z_{\text{administratif}}=\frac{1\cdot 10}{1}=10
+\]
+
+
+\subsection{2507419002 --- Demo Rendah}
+
+Rule yang aktif pada setiap sub-sistem beserta nilai $\alpha$, $z$, dan
+$\alpha z$. Semua rule lain memiliki $\alpha=0$ dan tidak masuk perhitungan.
+
+\begin{table}[h]
+\centering
+\footnotesize
+\begin{tabular}{llp{5.2cm}lrrr}
+\toprule
+Sub-sistem & Rule & Kondisi & Output & $\alpha$ & $z$ & $\alpha z$ \\
+\midrule
+Akademik & A7 & IPS Cukup $\wedge$ Kualitas nilai Bersih $\wedge$ Pengulangan Normal & \texttt{Output.RENDAH}=35 & 1 & 35 & 35 \\
+Kehadiran & H21 & Alfa Sedang $\wedge$ Menit Sedang $\wedge$ Jam Sedikit & \texttt{Output.RENDAH}=35 & 1 & 35 & 35 \\
+Administratif & D1 & Status Aktif Normal $\wedge$ Sisa Longgar & \texttt{Output.AMAN}=10 & 1 & 10 & 10 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Nilai $\alpha$ dihitung dari derajat keanggotaan rule tersebut:
+
+\begin{align*}
+\alpha_{A7}=\min\left(\mu_{\text{ips,Cukup}}(2.5),\mu_{\text{kualitas,Bersih}}(0),\mu_{\text{pengulangan,Normal}}(0)\right)=\min(1,1,1)=1. \\
+\alpha_{H21}=\min\left(\mu_{\text{alfa,Sedang}}(12.5),\mu_{\text{menit,Sedang}}(400),\mu_{\text{jam,Sedikit}}(6.67)\right)=\min(1,1,1)=1. \\
+\alpha_{D1}=\min\left(\mu_{\text{status,Aktif Normal}}(0),\mu_{\text{sisa,Longgar}}(12)\right)=\min(1,1)=1.
+\end{align*}
+
+Defuzzifikasi Sugeno tiap sub-sistem:
+
+\[
+Z_{\text{akademik}}=\frac{1\cdot 35}{1}=35 \quad Z_{\text{kehadiran}}=\frac{1\cdot 35}{1}=35 \quad Z_{\text{administratif}}=\frac{1\cdot 10}{1}=10
+\]
+
+
+\subsection{2507419003 --- Demo Sedang}
+
+Rule yang aktif pada setiap sub-sistem beserta nilai $\alpha$, $z$, dan
+$\alpha z$. Semua rule lain memiliki $\alpha=0$ dan tidak masuk perhitungan.
+
+\begin{table}[h]
+\centering
+\footnotesize
+\begin{tabular}{llp{5.2cm}lrrr}
+\toprule
+Sub-sistem & Rule & Kondisi & Output & $\alpha$ & $z$ & $\alpha z$ \\
+\midrule
+Akademik & A9 & IPS Cukup $\wedge$ Kualitas nilai Toleransi $\wedge$ Pengulangan Normal $\wedge$ penalti $\ge$ 2 & \texttt{Output.SEDANG}=65 & 1 & 65 & 65 \\
+Kehadiran & H21 & Alfa Sedang $\wedge$ Menit Sedang $\wedge$ Jam Sedikit & \texttt{Output.RENDAH}=35 & 1 & 35 & 35 \\
+Administratif & D2 & Status Aktif Normal $\wedge$ Sisa Menipis & \texttt{Output.SEDANG}=65 & 1 & 65 & 65 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Nilai $\alpha$ dihitung dari derajat keanggotaan rule tersebut:
+
+\begin{align*}
+\alpha_{A9}=\min\left(\mu_{\text{ips,Cukup}}(2.2),\mu_{\text{kualitas,Toleransi}}(2),\mu_{\text{pengulangan,Normal}}(0),\mathbf{1}[\text{penalti}\ge2]\right)=\min(1,1,1,1)=1. \\
+\alpha_{H21}=\min\left(\mu_{\text{alfa,Sedang}}(12.5),\mu_{\text{menit,Sedang}}(500),\mu_{\text{jam,Sedikit}}(10)\right)=\min(1,1,1)=1. \\
+\alpha_{D2}=\min\left(\mu_{\text{status,Aktif Normal}}(0),\mu_{\text{sisa,Menipis}}(2)\right)=\min(1,1)=1.
+\end{align*}
+
+Defuzzifikasi Sugeno tiap sub-sistem:
+
+\[
+Z_{\text{akademik}}=\frac{1\cdot 65}{1}=65 \quad Z_{\text{kehadiran}}=\frac{1\cdot 35}{1}=35 \quad Z_{\text{administratif}}=\frac{1\cdot 65}{1}=65
+\]
+
+
+\subsection{2507419004 --- Demo Tinggi Akademik}
+
+Rule yang aktif pada setiap sub-sistem beserta nilai $\alpha$, $z$, dan
+$\alpha z$. Semua rule lain memiliki $\alpha=0$ dan tidak masuk perhitungan.
+
+\begin{table}[h]
+\centering
+\footnotesize
+\begin{tabular}{llp{5.2cm}lrrr}
+\toprule
+Sub-sistem & Rule & Kondisi & Output & $\alpha$ & $z$ & $\alpha z$ \\
+\midrule
+Akademik & A6 & IPS Kurang $\wedge$ Kualitas nilai Tidak Lulus $\wedge$ Pengulangan Mengulang & \texttt{Output.TINGGI}=95 & 1 & 95 & 95 \\
+Kehadiran & H1 & Alfa Sedikit $\wedge$ Menit Sedikit $\wedge$ Jam Sedikit & \texttt{Output.AMAN}=10 & 1 & 10 & 10 \\
+Administratif & D1 & Status Aktif Normal $\wedge$ Sisa Longgar & \texttt{Output.AMAN}=10 & 1 & 10 & 10 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Nilai $\alpha$ dihitung dari derajat keanggotaan rule tersebut:
+
+\begin{align*}
+\alpha_{A6}=\min\left(\mu_{\text{ips,Kurang}}(1.5),\mu_{\text{kualitas,Tidak Lulus}}(6),\mu_{\text{pengulangan,Mengulang}}(1)\right)=\min(1,1,1)=1. \\
+\alpha_{H1}=\min\left(\mu_{\text{alfa,Sedikit}}(6.25),\mu_{\text{menit,Sedikit}}(200),\mu_{\text{jam,Sedikit}}(3.33)\right)=\min(1,1,1)=1. \\
+\alpha_{D1}=\min\left(\mu_{\text{status,Aktif Normal}}(0),\mu_{\text{sisa,Longgar}}(11)\right)=\min(1,1)=1.
+\end{align*}
+
+Defuzzifikasi Sugeno tiap sub-sistem:
+
+\[
+Z_{\text{akademik}}=\frac{1\cdot 95}{1}=95 \quad Z_{\text{kehadiran}}=\frac{1\cdot 10}{1}=10 \quad Z_{\text{administratif}}=\frac{1\cdot 10}{1}=10
+\]
+
+
+\subsection{2507419005 --- Demo Tinggi Kehadiran}
+
+Rule yang aktif pada setiap sub-sistem beserta nilai $\alpha$, $z$, dan
+$\alpha z$. Semua rule lain memiliki $\alpha=0$ dan tidak masuk perhitungan.
+
+\begin{table}[h]
+\centering
+\footnotesize
+\begin{tabular}{llp{5.2cm}lrrr}
+\toprule
+Sub-sistem & Rule & Kondisi & Output & $\alpha$ & $z$ & $\alpha z$ \\
+\midrule
+Akademik & A13 & IPS Baik $\wedge$ Kualitas nilai Bersih $\wedge$ Pengulangan Normal & \texttt{Output.AMAN}=10 & 1 & 10 & 10 \\
+Kehadiran & H46 & Alfa Banyak $\wedge$ Menit Kritis (SP II/III/DO) $\wedge$ Jam Sedang & \texttt{Output.TINGGI}=95 & 1 & 95 & 95 \\
+Administratif & D1 & Status Aktif Normal $\wedge$ Sisa Longgar & \texttt{Output.AMAN}=10 & 1 & 10 & 10 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Nilai $\alpha$ dihitung dari derajat keanggotaan rule tersebut:
+
+\begin{align*}
+\alpha_{A13}=\min\left(\mu_{\text{ips,Baik}}(3.2),\mu_{\text{kualitas,Bersih}}(0),\mu_{\text{pengulangan,Normal}}(0)\right)=\min(1,1,1)=1. \\
+\alpha_{H46}=\min\left(\mu_{\text{alfa,Banyak}}(50),\mu_{\text{menit,Kritis (SP II/III/DO)}}(2000),\mu_{\text{jam,Sedang}}(40)\right)=\min(1,1,1)=1. \\
+\alpha_{D1}=\min\left(\mu_{\text{status,Aktif Normal}}(0),\mu_{\text{sisa,Longgar}}(12)\right)=\min(1,1)=1.
+\end{align*}
+
+Defuzzifikasi Sugeno tiap sub-sistem:
+
+\[
+Z_{\text{akademik}}=\frac{1\cdot 10}{1}=10 \quad Z_{\text{kehadiran}}=\frac{1\cdot 95}{1}=95 \quad Z_{\text{administratif}}=\frac{1\cdot 10}{1}=10
+\]
+
+
+\subsection{2507419006 --- Demo Tinggi Administrasi}
+
+Rule yang aktif pada setiap sub-sistem beserta nilai $\alpha$, $z$, dan
+$\alpha z$. Semua rule lain memiliki $\alpha=0$ dan tidak masuk perhitungan.
+
+\begin{table}[h]
+\centering
+\footnotesize
+\begin{tabular}{llp{5.2cm}lrrr}
+\toprule
+Sub-sistem & Rule & Kondisi & Output & $\alpha$ & $z$ & $\alpha z$ \\
+\midrule
+Akademik & A13 & IPS Baik $\wedge$ Kualitas nilai Bersih $\wedge$ Pengulangan Normal & \texttt{Output.AMAN}=10 & 1 & 10 & 10 \\
+Kehadiran & H1 & Alfa Sedikit $\wedge$ Menit Sedikit $\wedge$ Jam Sedikit & \texttt{Output.AMAN}=10 & 1 & 10 & 10 \\
+Administratif & D19 & Status Mangkir Beruntun $\wedge$ Sisa Kritis & \texttt{Output.TINGGI}=95 & 1 & 95 & 95 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Nilai $\alpha$ dihitung dari derajat keanggotaan rule tersebut:
+
+\begin{align*}
+\alpha_{A13}=\min\left(\mu_{\text{ips,Baik}}(3),\mu_{\text{kualitas,Bersih}}(0),\mu_{\text{pengulangan,Normal}}(0)\right)=\min(1,1,1)=1. \\
+\alpha_{H1}=\min\left(\mu_{\text{alfa,Sedikit}}(0),\mu_{\text{menit,Sedikit}}(0),\mu_{\text{jam,Sedikit}}(0)\right)=\min(1,1,1)=1. \\
+\alpha_{D19}=\min\left(\mu_{\text{status,Mangkir Beruntun}}(4),\mu_{\text{sisa,Kritis}}(1)\right)=\min(1,1)=1.
+\end{align*}
+
+Defuzzifikasi Sugeno tiap sub-sistem:
+
+\[
+Z_{\text{akademik}}=\frac{1\cdot 10}{1}=10 \quad Z_{\text{kehadiran}}=\frac{1\cdot 10}{1}=10 \quad Z_{\text{administratif}}=\frac{1\cdot 95}{1}=95
+\]
+
+
+\section{Hasil akhir Sugeno}
+
+Skor akhir adalah nilai maksimum dari sub-sistem yang dapat dihitung, sedangkan
+profil akhir memakai kasus terburuk dengan prioritas
+TINGGI $>$ SEDANG $>$ RENDAH $>$ AMAN.
+
+\begin{table}[h]
+\centering
+\footnotesize
+\begin{tabular}{llrrrrrrrr}
+\toprule
+NIM & Nama & $Z_A$ & Kat. & $Z_K$ & Kat. & $Z_D$ & Kat. & Skor & Profil \\
+\midrule
+\texttt{2507419001} & Demo Aman & 10 & AMAN & 10 & AMAN & 10 & AMAN & 10 & AMAN \\
+\texttt{2507419002} & Demo Rendah & 35 & RENDAH & 35 & RENDAH & 10 & AMAN & 35 & RENDAH \\
+\texttt{2507419003} & Demo Sedang & 65 & SEDANG & 35 & RENDAH & 65 & SEDANG & 65 & SEDANG \\
+\texttt{2507419004} & Demo Tinggi Akademik & 95 & TINGGI & 10 & AMAN & 10 & AMAN & 95 & TINGGI \\
+\texttt{2507419005} & Demo Tinggi Kehadiran & 10 & AMAN & 95 & TINGGI & 10 & AMAN & 95 & TINGGI \\
+\texttt{2507419006} & Demo Tinggi Administrasi & 10 & AMAN & 10 & AMAN & 95 & TINGGI & 95 & TINGGI \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{2507419001 --- Demo Aman}
+
+\begin{table}[h]
+\centering
+\begin{tabular}{lrr}
+\toprule
+Sub-sistem & $Z$ & Kategori \\
+\midrule
+Akademik & 10 & AMAN \\
+Kehadiran & 10 & AMAN \\
+Administratif & 10 & AMAN \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\[
+\text{Skor akhir}=\max(10, 10, 10)=10,
+\qquad
+\text{kategori skor}=AMAN.
+\]
+
+\[
+\text{Profil akhir}=\text{worst-case}(AMAN, AMAN, AMAN)
+=\text{\textbf{AMAN}}.
+\]
+
+
+\subsection{2507419002 --- Demo Rendah}
+
+\begin{table}[h]
+\centering
+\begin{tabular}{lrr}
+\toprule
+Sub-sistem & $Z$ & Kategori \\
+\midrule
+Akademik & 35 & RENDAH \\
+Kehadiran & 35 & RENDAH \\
+Administratif & 10 & AMAN \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\[
+\text{Skor akhir}=\max(35, 35, 10)=35,
+\qquad
+\text{kategori skor}=RENDAH.
+\]
+
+\[
+\text{Profil akhir}=\text{worst-case}(RENDAH, RENDAH, AMAN)
+=\text{\textbf{RENDAH}}.
+\]
+
+
+\subsection{2507419003 --- Demo Sedang}
+
+\begin{table}[h]
+\centering
+\begin{tabular}{lrr}
+\toprule
+Sub-sistem & $Z$ & Kategori \\
+\midrule
+Akademik & 65 & SEDANG \\
+Kehadiran & 35 & RENDAH \\
+Administratif & 65 & SEDANG \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\[
+\text{Skor akhir}=\max(65, 35, 65)=65,
+\qquad
+\text{kategori skor}=SEDANG.
+\]
+
+\[
+\text{Profil akhir}=\text{worst-case}(SEDANG, RENDAH, SEDANG)
+=\text{\textbf{SEDANG}}.
+\]
+
+
+\subsection{2507419004 --- Demo Tinggi Akademik}
+
+\begin{table}[h]
+\centering
+\begin{tabular}{lrr}
+\toprule
+Sub-sistem & $Z$ & Kategori \\
+\midrule
+Akademik & 95 & TINGGI \\
+Kehadiran & 10 & AMAN \\
+Administratif & 10 & AMAN \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\[
+\text{Skor akhir}=\max(95, 10, 10)=95,
+\qquad
+\text{kategori skor}=TINGGI.
+\]
+
+\[
+\text{Profil akhir}=\text{worst-case}(TINGGI, AMAN, AMAN)
+=\text{\textbf{TINGGI}}.
+\]
+
+
+\subsection{2507419005 --- Demo Tinggi Kehadiran}
+
+\begin{table}[h]
+\centering
+\begin{tabular}{lrr}
+\toprule
+Sub-sistem & $Z$ & Kategori \\
+\midrule
+Akademik & 10 & AMAN \\
+Kehadiran & 95 & TINGGI \\
+Administratif & 10 & AMAN \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\[
+\text{Skor akhir}=\max(10, 95, 10)=95,
+\qquad
+\text{kategori skor}=TINGGI.
+\]
+
+\[
+\text{Profil akhir}=\text{worst-case}(AMAN, TINGGI, AMAN)
+=\text{\textbf{TINGGI}}.
+\]
+
+
+\subsection{2507419006 --- Demo Tinggi Administrasi}
+
+\begin{table}[h]
+\centering
+\begin{tabular}{lrr}
+\toprule
+Sub-sistem & $Z$ & Kategori \\
+\midrule
+Akademik & 10 & AMAN \\
+Kehadiran & 10 & AMAN \\
+Administratif & 95 & TINGGI \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\[
+\text{Skor akhir}=\max(10, 10, 95)=95,
+\qquad
+\text{kategori skor}=TINGGI.
+\]
+
+\[
+\text{Profil akhir}=\text{worst-case}(AMAN, AMAN, TINGGI)
+=\text{\textbf{TINGGI}}.
+\]
+
+
+\end{document}

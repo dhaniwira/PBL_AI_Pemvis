@@ -9,6 +9,7 @@ Matriks rules dan relevansi: [`MATRIKS_RULES.md`](MATRIKS_RULES.md).
 Rumus fungsi keanggotaan: [`membership_functions.tex`](membership_functions.tex).
 Contoh perhitungan komprehensif AMAN dan SEDANG: [`contoh_perhitungan.tex`](contoh_perhitungan.tex).
 Fuzzifikasi \(\mu\) Demo Sedang: [`contoh_fuzzifikasi_sedang.tex`](contoh_fuzzifikasi_sedang.tex).
+Formulasi perhitungan data demo `Sheet2.csv`: [`formulasi_perhitungan_sheet2.tex`](formulasi_perhitungan_sheet2.tex).
 
 Program membaca `../Database.mdf` (SQL Server LocalDB), menghitung tiga
 sub-sistem fuzzy, lalu menulis laporan risiko akademik ke CSV. Profil akhir:
@@ -34,6 +35,7 @@ sub-sistem fuzzy, lalu menulis laporan risiko akademik ke CSV. Profil akhir:
 | `membership_functions.tex` | LaTeX fungsi keanggotaan semua kategori |
 | `contoh_perhitungan.tex` | Perhitungan komprehensif data AMAN dan SEDANG |
 | `contoh_fuzzifikasi_sedang.tex` | \(\mu\) setiap kategori + fuzzifikasi/defuzzifikasi Demo Sedang |
+| `formulasi_perhitungan_sheet2.tex` | Formulasi lengkap per data demo `Sheet2.csv` |
 | `pembuktian_perhitungan_apaya_formula.xlsx` | Bukti perhitungan APAYA dengan formula Excel |
 | `seed_demo.sql` | Data mahasiswa demo |
 
