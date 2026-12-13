@@ -17,9 +17,10 @@
    - [5.4 Menu Akademik — Riwayat Semester](#54-menu-akademik--riwayat-semester)
    - [5.5 Menu Akademik — Nilai (Impor & Kelola Nilai)](#55-menu-akademik--nilai-impor--kelola-nilai)
    - [5.6 Menu Analisis — Hasil Analisis Risiko](#56-menu-analisis--hasil-analisis-risiko)
-6. [Penggunaan CLI Python (Opsional)](#6-penggunaan-cli-python-opsional)
-7. [Pemecahan Masalah (Troubleshooting)](#7-pemecahan-masalah-troubleshooting)
-8. [Kredit](#8-kredit)
+6. [Panduan Testing Menggunakan Dataset CSV (`csv_set_for_testing/`)](#6-panduan-testing-menggunakan-dataset-csv-csv_set_for_testing)
+7. [Penggunaan CLI Python (Opsional)](#7-penggunaan-cli-python-opsional)
+8. [Pemecahan Masalah (Troubleshooting)](#8-pemecahan-masalah-troubleshooting)
+9. [Kredit](#9-kredit)
 
 ---
 
@@ -216,7 +217,49 @@ Menu ini digunakan untuk menjalankan perhitungan Fuzzy Sugeno dan melihat hasiln
 
 ---
 
-## 6. Penggunaan CLI Python (Opsional)
+## 6. Panduan Testing Menggunakan Dataset CSV (`csv_set_for_testing/`)
+
+Folder `csv_set_for_testing/` berisi 13 file CSV siap pakai untuk menguji seluruh alur aplikasi dari impor master data hingga analisis Fuzzy Sugeno melalui GUI. **Ikuti urutan impor berikut** agar relasi (*foreign key*) antar tabel terpenuhi:
+
+### Langkah 1 — Impor Master Data
+1. **Jenjang**:
+   - Buka menu **Jenjang** → klik **Impor CSV** → pilih `csv_set_for_testing/01_master_jenjang.csv`.
+2. **Jurusan**:
+   - Buka menu **Jurusan** → pada panel kiri (**Jurusan**), klik **Impor CSV** → pilih `csv_set_for_testing/02a_master_jurusan.csv`.
+3. **Program Studi**:
+   - Masih di menu **Jurusan**, klik baris **Teknik Informatika dan Komputer** pada panel kiri.
+   - Pada panel kanan (**Prodi**), klik **Impor CSV** → pilih `csv_set_for_testing/02b_master_prodi_tik.csv`.
+4. **Mata Kuliah**:
+   - Buka menu **Mata Kuliah** → klik **Impor CSV** → pilih `csv_set_for_testing/03_master_mata_kuliah.csv`.
+5. **Mahasiswa**:
+   - Buka menu **Mahasiswa** → klik **Impor CSV** → pilih `csv_set_for_testing/04_master_mahasiswa.csv`.
+
+### Langkah 2 — Impor Riwayat Semester
+6. **Riwayat Semester**:
+   - Buka menu **Riwayat Semester** → klik **Impor CSV** → pilih `csv_set_for_testing/05_akademik_riwayat_semester.csv`.
+
+### Langkah 3 — Impor Nilai per Periode & Mata Kuliah
+7. Buka menu **Nilai**, lalu impor ke-7 file nilai berikut dengan memilih **Tahun Akademik**, **Semester**, dan **Mata Kuliah** yang sesuai sebelum menekan **Impor CSV**:
+
+   | File CSV | Tahun Akademik | Semester | Mata Kuliah |
+   |---|---|---|---|
+   | `06a_nilai_2026_2027_Ganjil_TIK304_Kecerdasan_Buatan_Smt3.csv` | `2026/2027` | `Ganjil` | `TIK304` (Kecerdasan Buatan) |
+   | `06b_nilai_2026_2027_Ganjil_TIK108_Algoritma_Smt1.csv` | `2026/2027` | `Ganjil` | `TIK108` (Algoritma) |
+   | `06c_nilai_2025_2026_Genap_TIK208_Struktur_Data_Smt2.csv` | `2025/2026` | `Genap` | `TIK208` (Struktur Data) |
+   | `06d_nilai_2025_2026_Genap_TIK408_SPK_Smt4.csv` | `2025/2026` | `Genap` | `TIK408` (SPK) |
+   | `06e_nilai_2026_2027_Ganjil_TIK506_Implementasi_Sistem_Smt5.csv` | `2026/2027` | `Ganjil` | `TIK506` (Implementasi Sistem) |
+   | `06f_nilai_2025_2026_Genap_TIK605_Machine_Learning_Smt6.csv` | `2025/2026` | `Genap` | `TIK605` (Machine Learning) |
+   | `06g_nilai_2026_2027_Ganjil_TIK701_Magang_Industri_Smt7.csv` | `2026/2027` | `Ganjil` | `TIK701` (Magang Industri) |
+
+### Langkah 4 — Jalankan Analisis & Verifikasi Hasil
+8. Buka menu **Hasil Analisis**.
+9. Klik tombol **Jalankan Analisis** pada toolbar kanan atas.
+10. Tunggu hingga `StatusStrip` di bawah jendela menampilkan *"Analisis selesai dan data berhasil dimuat ulang."* — tabel akan otomatis menampilkan hasil analisis terbaru untuk seluruh mahasiswa dari dataset uji.
+11. Buka menu **Dashboard** untuk melihat pembaruan kartu statistik dan grafik distribusi profil risiko.
+
+---
+
+## 7. Penggunaan CLI Python (Opsional)
 
 Selain melalui GUI, backend Python (`main.py`) dapat dijalankan langsung melalui terminal pada direktori aplikasi:
 
@@ -233,7 +276,7 @@ python main.py --init --migration --analyze
 
 ---
 
-## 7. Pemecahan Masalah (Troubleshooting)
+## 8. Pemecahan Masalah (Troubleshooting)
 
 - **Error `python` tidak ditemukan saat startup / analisis**:
   Pastikan Python sudah terinstal dan dicentang opsi *"Add Python to PATH"*, lalu uji dengan menjalankan `python --version` di Command Prompt.
@@ -246,7 +289,7 @@ python main.py --init --migration --analyze
 
 ---
 
-## 8. Kredit
+## 9. Kredit
 
 Aplikasi dan dokumentasi ini dikembangkan oleh:
 
