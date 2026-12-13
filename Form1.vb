@@ -29,7 +29,7 @@ Public Class Form1
     Public Sub New()
         InitializeComponent()
 
-        Text = "Fuzzy Sugeno PNJ — Dashboard Akademik"
+        Text = "SiERMa (Sistem Evaluasi Risiko Mahasiswa)"
         StartPosition = FormStartPosition.CenterScreen
         ClientSize = New Size(1280, 800)
         MinimumSize = New Size(1120, 720)
@@ -121,7 +121,7 @@ Public Class Form1
 
         BuildMenu()
 
-        Dim version = Theme.MakeLabel("Fuzzy Sugeno  •  v1.0", 7.5, False, Color.FromArgb(100, 116, 139))
+        Dim version = Theme.MakeLabel("SiERMa  •  v1.0", 7.5, False, Color.FromArgb(100, 116, 139))
         version.Dock = DockStyle.Fill
         version.TextAlign = ContentAlignment.BottomLeft
         sidebarLayout.Controls.Add(version, 0, 2)
@@ -192,7 +192,7 @@ Public Class Form1
         Dim panel As New Panel With {.Dock = DockStyle.Fill, .BackColor = Color.Transparent}
 
         Dim badge As New Label With {
-            .Text = "FS",
+            .Text = "SR",
             .BackColor = Theme.Accent,
             .ForeColor = Color.White,
             .Font = Theme.FontOf(10, True),
@@ -202,11 +202,11 @@ Public Class Form1
         }
         panel.Controls.Add(badge)
 
-        Dim title = Theme.MakeLabel("Fuzzy Sugeno", 11, True, Color.White)
+        Dim title = Theme.MakeLabel("SiERMa", 11, True, Color.White)
         title.Location = New Point(46, 2)
         panel.Controls.Add(title)
 
-        Dim subtitle = Theme.MakeLabel("PNJ Academic Risk", 8, False, Theme.SidebarMuted)
+        Dim subtitle = Theme.MakeLabel("Evaluasi Risiko Mahasiswa", 8, False, Theme.SidebarMuted)
         subtitle.Location = New Point(47, 24)
         panel.Controls.Add(subtitle)
 
