@@ -1,0 +1,40 @@
+kode_mk,nama_mk,sks,kategori_mk
+TIK101,Pendidikan Agama,2,MPK
+TIK102,Pancasila,2,MPK
+TIK103,Bahasa Indonesia,2,MPK
+TIK105,Bahasa Inggris untuk TIK,2,UMUM
+TIK106,Matematika Diskrit,2,UMUM
+TIK107,Pengantar Teknologi Informasi & Komunikasi,2,MKKU
+TIK108,Algoritma & Pemrograman,3,MKKU
+TIK203,Kepemimpinan & Pengembangan Karakter,2,UMUM
+TIK204,English for IT Professional,2,UMUM
+TIK206,Aljabar Linier,2,UMUM
+TIK208,Algoritma & Struktur Data,3,MKKU
+TIK209,Sistem Basis Data,3,MKKU
+TIK210,Pemrograman Berorientasi Objek,3,MKKU
+TIK301,Kewarganegaraan,2,MPK
+TIK303,Metode Numerik,2,UMUM
+TIK304,Kecerdasan Buatan,3,MKKU
+TIK307,Desain UI/UX,2,MKKU
+TIK309,Analisis dan Desain Sistem Informasi,3,MKKU
+TIK310,Pemrograman Visual,3,MKKU
+TIK311,Pemrograman Basis Data,3,MKKU
+TIK401,Statistika dan Probabilitas,2,UMUM
+TIK404,Metode Penelitian,2,UMUM
+TIK407,Cloud Computing,3,MKKU
+TIK408,Sistem Pendukung Keputusan,3,MKKU
+TIK412,Mobile Programming,3,MKKU
+TIK414,Framework Programming,3,MKKU
+TIK501,Etika Profesional,2,UMUM
+TIK502,Komunikasi Profesional,3,UMUM
+TIK503,Perencanaan Sistem,3,MKKU
+TIK505,Requirement Engineering,3,MKKU
+TIK506,Implementasi Sistem,3,MKKU
+TIK601,Metodologi Penelitian Terapan,2,UMUM
+TIK602,English Proficiency Test Preparation,2,UMUM
+TIK605,Machine Learning,3,MKKU
+TIK606,Proyek Kekhususan Bidang Teknik Informatika,3,MKKU
+TIK609,Data Mining & Big Data,3,MKKU
+TIK701,Praktik Kerja Lapangan / Magang Industri,6,MKKU
+TIK702,Seminar Proposal Tugas Akhir,2,MKKU
+TIK703,Kapita Selekta TIK,2,UMUM
