@@ -38,7 +38,7 @@ Aplikasi ini berfungsi sebagai sistem informasi akademik mini sekaligus alat ban
 ### Kemampuan Utama
 - **Manajemen Master Data**: Kelola **Jenjang**, **Jurusan & Program Studi**, **Mahasiswa**, dan **Mata Kuliah** dengan pencarian langsung, dialog tambah/edit, hapus data, serta impor/ekspor CSV.
 - **Manajemen Riwayat Semester & Absensi**: Mencatat status semester (`AKTIF`, `CUTI`, `MENGUNDURKAN_DIRI`, dll.), Indeks Prestasi Semester (IPS), `Jumlah Izin/Sakit (SKS)`, `Jumlah Alfa (SKS)`, dan `Menit Telat`.
-- **Pengelolaan Nilai Mata Kuliah**: Impor massal nilai mahasiswa per periode dan mata kuliah dari file CSV (`nim,nama,na,jumlah_alfa`) dengan perhitungan otomatis nilai huruf dan angka mutu melalui trigger SQL Server (`trg_Hitung_Nilai_Mutu`).
+- **Pengelolaan Nilai Mata Kuliah**: Impor massal nilai mahasiswa per periode dan mata kuliah dari file CSV (`nim,nama_mahasiswa,na,jumlah_alfa`) dengan perhitungan otomatis nilai huruf dan angka mutu melalui trigger SQL Server (`trg_Hitung_Nilai_Mutu`).
 - **Mesin Inferensi Fuzzy Sugeno Orde-Nol**:
   - Mengevaluasi **5 variabel input**: IPK, IPS Terakhir, Skor Penalti, Jumlah Cuti/Mengulang, dan Jam Absen menggunakan fungsi keanggotaan segitiga (*triangle*) dan trapesium (*trapezoid*).
   - Menggunakan **243 aturan fuzzy** (*rule base*) untuk menghasilkan nilai skor risiko `z_value` (`0–100`) dan kategori profil risiko: **Aman**, **Rendah**, **Sedang**, atau **Tinggi**.
@@ -189,7 +189,7 @@ Menu ini dirancang untuk menginput dan mengelola nilai mahasiswa per periode dan
 3. Untuk mengimpor nilai secara massal:
    - Siapkan file `.csv` dengan format header wajib:
      ```csv
-     nim,nama,na,jumlah_alfa
+     nim,nama_mahasiswa,na,jumlah_alfa
      2507419001,Demo Aman,85.5,0
      ```
    - Klik tombol **Impor CSV** lalu pilih file CSV Anda.

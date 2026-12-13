@@ -73,7 +73,7 @@ Aplikasi ini berfungsi sebagai sistem informasi akademik mini sekaligus alat ban
 \begin{itemize}
     \item \textbf{Manajemen Master Data:} Kelola \textbf{Jenjang}, \textbf{Jurusan \& Program Studi}, \textbf{Mahasiswa}, dan \textbf{Mata Kuliah} dengan pencarian langsung, dialog tambah/edit, hapus data, serta impor/ekspor CSV.
     \item \textbf{Manajemen Riwayat Semester \& Absensi:} Mencatat status semester (\texttt{AKTIF}, \texttt{CUTI}, \texttt{MENGUNDURKAN\_DIRI}, dll.), Indeks Prestasi Semester (IPS), \texttt{Jumlah Izin/Sakit (SKS)}, \texttt{Jumlah Alfa (SKS)}, dan \texttt{Menit Telat}.
-    \item \textbf{Pengelolaan Nilai Mata Kuliah:} Impor massal nilai mahasiswa per periode dan mata kuliah dari file CSV (\texttt{nim,nama,na,jumlah\_alfa}) dengan perhitungan otomatis nilai huruf dan angka mutu melalui trigger SQL Server (\texttt{trg\_Hitung\_Nilai\_Mutu}).
+    \item \textbf{Pengelolaan Nilai Mata Kuliah:} Impor massal nilai mahasiswa per periode dan mata kuliah dari file CSV (\texttt{nim,nama\_mahasiswa,na,jumlah\_alfa}) dengan perhitungan otomatis nilai huruf dan angka mutu melalui trigger SQL Server (\texttt{trg\_Hitung\_Nilai\_Mutu}).
     \item \textbf{Mesin Inferensi Fuzzy Sugeno Orde-Nol:}
     \begin{itemize}
         \item Mengevaluasi \textbf{5 variabel input}: IPK, IPS Terakhir, Skor Penalti, Jumlah Cuti/Mengulang, dan Jam Absen menggunakan fungsi keanggotaan segitiga (\textit{triangle}) dan trapesium (\textit{trapezoid}).
@@ -231,7 +231,7 @@ Menu ini dirancang untuk menginput dan mengelola nilai mahasiswa per periode dan
     \item Klik tombol \textbf{Muat} untuk menampilkan daftar nilai yang sudah ada pada periode \& mata kuliah tersebut.
     \item Untuk mengimpor nilai secara massal, siapkan file \texttt{.csv} dengan format header wajib:
 \begin{lstlisting}
-nim,nama,na,jumlah_alfa
+nim,nama_mahasiswa,na,jumlah_alfa
 2507419001,Demo Aman,85.5,0
 \end{lstlisting}
     \item Klik tombol \textbf{Impor CSV} lalu pilih file CSV Anda. Jika mahasiswa pada periode tersebut belum memiliki entri di \textbf{Riwayat Semester}, aplikasi akan otomatis membuatkannya dengan status \texttt{AKTIF}. Nilai huruf dan angka mutu dihitung otomatis oleh database.
@@ -298,21 +298,23 @@ Folder \texttt{csv\_set\_for\_testing/} berisi 13 file CSV siap pakai untuk meng
     \item Buka menu \textbf{Nilai}, lalu impor ke-7 file nilai berikut dengan memilih \textbf{Tahun Akademik}, \textbf{Semester}, dan \textbf{Mata Kuliah} yang sesuai sebelum menekan \textbf{Impor CSV}:
 \end{enumerate}
 
-\begin{longtable}{@{}p{7.8cm} l l p{3.2cm}@{}}
+{\small
+\begin{longtable}{@{}p{7.0cm} l l p{3.8cm}@{}}
 \toprule
 \textbf{File CSV} & \textbf{Tahun} & \textbf{Smt} & \textbf{Mata Kuliah} \\
 \midrule
 \endhead
-\texttt{06a\_nilai\_2026\_2027\_Ganjil\_TIK304\_Kecerdasan\_Buatan\_Smt3.csv} & \texttt{2026/2027} & \texttt{Ganjil} & \texttt{TIK304} (Kecerdasan Buatan) \\
-\texttt{06b\_nilai\_2026\_2027\_Ganjil\_TIK108\_Algoritma\_Smt1.csv} & \texttt{2026/2027} & \texttt{Ganjil} & \texttt{TIK108} (Algoritma) \\
-\texttt{06c\_nilai\_2025\_2026\_Genap\_TIK208\_Struktur\_Data\_Smt2.csv} & \texttt{2025/2026} & \texttt{Genap} & \texttt{TIK208} (Struktur Data) \\
-\texttt{06d\_nilai\_2025\_2026\_Genap\_TIK408\_SPK\_Smt4.csv} & \texttt{2025/2026} & \texttt{Genap} & \texttt{TIK408} (SPK) \\
-\texttt{06e\_nilai\_2026\_2027\_Ganjil\_TIK506\_Implementasi\_Sistem\_Smt5.csv} & \texttt{2026/2027} & \texttt{Ganjil} & \texttt{TIK506} (Implementasi Sistem) \\
-\texttt{06f\_nilai\_2025\_2026\_Genap\_TIK605\_Machine\_Learning\_Smt6.csv} & \texttt{2025/2026} & \texttt{Genap} & \texttt{TIK605} (Machine Learning) \\
-\texttt{06g\_nilai\_2026\_2027\_Ganjil\_TIK701\_Magang\_Industri\_Smt7.csv} & \texttt{2026/2027} & \texttt{Ganjil} & \texttt{TIK701} (Magang Industri) \\
+\texttt{06a\_\allowbreak nilai\_\allowbreak 2026\_\allowbreak 2027\_\allowbreak Ganjil\_\allowbreak TIK304\_\allowbreak Kecerdasan\_\allowbreak Buatan\_\allowbreak Smt3.csv} & \texttt{2026/2027} & \texttt{Ganjil} & \texttt{TIK304} (Kecerdasan Buatan) \\
+\texttt{06b\_\allowbreak nilai\_\allowbreak 2026\_\allowbreak 2027\_\allowbreak Ganjil\_\allowbreak TIK108\_\allowbreak Algoritma\_\allowbreak Smt1.csv} & \texttt{2026/2027} & \texttt{Ganjil} & \texttt{TIK108} (Algoritma) \\
+\texttt{06c\_\allowbreak nilai\_\allowbreak 2025\_\allowbreak 2026\_\allowbreak Genap\_\allowbreak TIK208\_\allowbreak Struktur\_\allowbreak Data\_\allowbreak Smt2.csv} & \texttt{2025/2026} & \texttt{Genap} & \texttt{TIK208} (Struktur Data) \\
+\texttt{06d\_\allowbreak nilai\_\allowbreak 2025\_\allowbreak 2026\_\allowbreak Genap\_\allowbreak TIK408\_\allowbreak SPK\_\allowbreak Smt4.csv} & \texttt{2025/2026} & \texttt{Genap} & \texttt{TIK408} (SPK) \\
+\texttt{06e\_\allowbreak nilai\_\allowbreak 2026\_\allowbreak 2027\_\allowbreak Ganjil\_\allowbreak TIK506\_\allowbreak Implementasi\_\allowbreak Sistem\_\allowbreak Smt5.csv} & \texttt{2026/2027} & \texttt{Ganjil} & \texttt{TIK506} (Implementasi Sistem) \\
+\texttt{06f\_\allowbreak nilai\_\allowbreak 2025\_\allowbreak 2026\_\allowbreak Genap\_\allowbreak TIK605\_\allowbreak Machine\_\allowbreak Learning\_\allowbreak Smt6.csv} & \texttt{2025/2026} & \texttt{Genap} & \texttt{TIK605} (Machine Learning) \\
+\texttt{06g\_\allowbreak nilai\_\allowbreak 2026\_\allowbreak 2027\_\allowbreak Ganjil\_\allowbreak TIK701\_\allowbreak Magang\_\allowbreak Industri\_\allowbreak Smt7.csv} & \texttt{2026/2027} & \texttt{Ganjil} & \texttt{TIK701} (Magang Industri) \\
 \bottomrule
 \caption{Pemetaan file CSV nilai ke filter periode dan mata kuliah}
 \end{longtable}
+}
 
 \subsection*{Langkah 4 --- Jalankan Analisis \& Verifikasi Hasil}
 \begin{enumerate}

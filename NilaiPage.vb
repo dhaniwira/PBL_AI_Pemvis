@@ -123,7 +123,7 @@ Public Class NilaiPage
         actions.Controls.Add(_deleteButton)
         actions.Controls.Add(_loadButton)
 
-        Dim hint = Theme.MakeLabel("Format CSV: nim, nama, na, jumlah_alfa", 8.5, False, Theme.TextMuted)
+        Dim hint = Theme.MakeLabel("Format CSV: nim, nama_mahasiswa, na, jumlah_alfa", 8.5, False, Theme.TextMuted)
         hint.Margin = New Padding(16, 10, 0, 0)
         actions.Controls.Add(hint)
         layout.Controls.Add(actions, 0, 2)
@@ -350,7 +350,7 @@ Public Class NilaiPage
 
             Try
                 Dim csv = CsvUtil.Read(dialog.FileName)
-                Dim required As String() = {"nim", "nama", "na", "jumlah_alfa"}
+                Dim required As String() = {"nim", "nama_mahasiswa", "na", "jumlah_alfa"}
                 Dim missing = required.Where(Function(column) Not csv.Headers.Contains(column)).ToList()
                 If missing.Count > 0 Then
                     Theme.ShowError("Header CSV tidak lengkap. Kolom yang hilang: " & String.Join(", ", missing))
@@ -373,12 +373,12 @@ Public Class NilaiPage
                                 Try
                                     Dim row = csv.Rows(index)
                                     Dim nim = CsvUtil.Value(row, "nim")
-                                    Dim nama = CsvUtil.Value(row, "nama")
+                                    Dim nama = CsvUtil.Value(row, "nama_mahasiswa")
                                     Dim nilaiText = CsvUtil.Value(row, "na")
                                     Dim alfaText = CsvUtil.Value(row, "jumlah_alfa")
 
                                     If nim = "" Then Throw New FormatException("NIM kosong.")
-                                    If nama = "" Then Throw New FormatException("Nama kosong.")
+                                    If nama = "" Then Throw New FormatException("Nama Mahasiswa kosong.")
 
                                     Dim nilai As Decimal
                                     If Not Decimal.TryParse(nilaiText.Replace(","c, "."c), NumberStyles.Number, CultureInfo.InvariantCulture, nilai) Then
@@ -508,7 +508,7 @@ Public Class NilaiPage
                         Convert.ToString(row("jumlah_alfa"), CultureInfo.InvariantCulture)
                     })
                 Next
-                CsvUtil.Write(dialog.FileName, {"nim", "nama", "na", "jumlah_alfa"}, rows)
+                CsvUtil.Write(dialog.FileName, {"nim", "nama_mahasiswa", "na", "jumlah_alfa"}, rows)
                 Theme.ShowInfo($"Nilai berhasil diekspor ke:{vbCrLf}{dialog.FileName}")
             Catch ex As Exception
                 Theme.ShowError(ex.Message)
