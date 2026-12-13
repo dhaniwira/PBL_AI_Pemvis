@@ -1,0 +1,368 @@
+\documentclass[11pt, a4paper]{article}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage[a4paper, margin=2.5cm]{geometry}
+\usepackage[indonesian]{babel}
+\usepackage{enumitem}
+\setlist[itemize]{leftmargin=1.5em}
+\setlist[enumerate]{leftmargin=1.5em}
+\usepackage{booktabs}
+\usepackage{longtable}
+\usepackage{tabularx}
+\usepackage{array}
+\usepackage{xcolor}
+\usepackage{listings}
+\usepackage{hyperref}
+
+\definecolor{codebg}{RGB}{246, 248, 250}
+\definecolor{codeborder}{RGB}{216, 222, 228}
+\definecolor{linkblue}{RGB}{37, 99, 235}
+\definecolor{rowaman}{RGB}{220, 252, 231}
+\definecolor{rowrendah}{RGB}{224, 242, 254}
+\definecolor{rowsedang}{RGB}{254, 249, 195}
+\definecolor{rowtinggi}{RGB}{254, 226, 226}
+
+\hypersetup{
+    colorlinks=true,
+    linkcolor=linkblue,
+    urlcolor=linkblue,
+    pdftitle={Implementasi Fuzzy Sugeno},
+    pdfauthor={Kelompok 4 TI 3B PNJ 2025}
+}
+
+\lstset{
+    basicstyle=\ttfamily\small,
+    backgroundcolor=\color{codebg},
+    frame=single,
+    rulecolor=\color{codeborder},
+    breaklines=true,
+    columns=fullflexible,
+    keepspaces=true,
+    xleftmargin=0.5em,
+    xrightmargin=0.5em,
+    aboveskip=0.8em,
+    belowskip=0.8em
+}
+
+\title{\textbf{Implementasi Fuzzy Sugeno}\\[0.4em]
+\large Manual Book \& Panduan Aplikasi Dashboard Akademik\\
+Analisis Risiko Kelulusan Mahasiswa Politeknik Negeri Jakarta}
+\author{\textbf{Kelompok 4 TI 3B PNJ 2025}\\[0.5em]
+\normalsize Mohamad Malik Fadillah Arwin $\cdot$ Kesya Rizqia Nurramadhani\\
+\normalsize Naveta Candra Chairullah $\cdot$ Dhani Wira Saputra $\cdot$ Riska Cahya Meilani Putri}
+\date{2025}
+
+\begin{document}
+
+\maketitle
+\thispagestyle{empty}
+
+\begin{abstract}
+\noindent\textbf{Fuzzy Sugeno PNJ --- Dashboard Akademik} adalah aplikasi desktop berbasis Windows Forms (VB.NET / .NET 8) yang terintegrasi dengan mesin inferensi \textbf{Fuzzy Sugeno Orde-Nol (243 aturan)} pada Python untuk mengelola data akademik mahasiswa Politeknik Negeri Jakarta (PNJ) serta memprediksi tingkat risiko kelulusan mahasiswa secara otomatis.
+\end{abstract}
+
+\tableofcontents
+\newpage
+
+\section{Fungsi \& Fitur Utama}
+
+Aplikasi ini berfungsi sebagai sistem informasi akademik mini sekaligus alat bantu deteksi dini (\textit{early warning system}) terhadap risiko studi/kelulusan mahasiswa.
+
+\subsection*{Kemampuan Utama}
+\begin{itemize}
+    \item \textbf{Manajemen Master Data:} Kelola \textbf{Jenjang}, \textbf{Jurusan \& Program Studi}, \textbf{Mahasiswa}, dan \textbf{Mata Kuliah} dengan pencarian langsung, dialog tambah/edit, hapus data, serta impor/ekspor CSV.
+    \item \textbf{Manajemen Riwayat Semester \& Absensi:} Mencatat status semester (\texttt{AKTIF}, \texttt{CUTI}, \texttt{MENGUNDURKAN\_DIRI}, dll.), Indeks Prestasi Semester (IPS), \texttt{Jumlah Izin/Sakit (SKS)}, \texttt{Jumlah Alfa (SKS)}, dan \texttt{Menit Telat}.
+    \item \textbf{Pengelolaan Nilai Mata Kuliah:} Impor massal nilai mahasiswa per periode dan mata kuliah dari file CSV (\texttt{nim,nama,na,jumlah\_alfa}) dengan perhitungan otomatis nilai huruf dan angka mutu melalui trigger SQL Server (\texttt{trg\_Hitung\_Nilai\_Mutu}).
+    \item \textbf{Mesin Inferensi Fuzzy Sugeno Orde-Nol:}
+    \begin{itemize}
+        \item Mengevaluasi \textbf{5 variabel input}: IPK, IPS Terakhir, Skor Penalti, Jumlah Cuti/Mengulang, dan Jam Absen menggunakan fungsi keanggotaan segitiga (\textit{triangle}) dan trapesium (\textit{trapezoid}).
+        \item Menggunakan \textbf{243 aturan fuzzy} (\textit{rule base}) untuk menghasilkan nilai skor risiko \texttt{z\_value} (0--100) dan kategori profil risiko: \textbf{Aman}, \textbf{Rendah}, \textbf{Sedang}, atau \textbf{Tinggi}.
+        \item Mendukung aturan \textbf{Override Flag} (\texttt{DO Absen}, \texttt{Larangan UAS}, \texttt{Mengundurkan Diri}) yang otomatis menetapkan \texttt{z\_value\_override = 100} dan profil \textbf{Tinggi} apabila salah satu flag aktif.
+    \end{itemize}
+    \item \textbf{Integrasi GUI \& Python via \texttt{CliWrap}:} Proses inisialisasi database, migrasi skema, dan analisis risiko dijalankan langsung dari antarmuka desktop dengan pemantauan status proses secara \textit{real-time} di \texttt{StatusStrip}.
+\end{itemize}
+
+\section{Prasyarat Sistem}
+
+Pastikan perangkat Windows memenuhi seluruh prasyarat berikut sebelum menjalankan aplikasi:
+
+\begin{table}[h!]
+\centering
+\small
+\begin{tabularx}{\textwidth}{@{}l l X@{}}
+\toprule
+\textbf{Komponen} & \textbf{Kebutuhan Minimum} & \textbf{Keterangan} \\
+\midrule
+Sistem Operasi & Windows 10 / Windows 11 & Dibutuhkan oleh Windows Forms (\texttt{net8.0-windows}) dan LocalDB \\
+.NET SDK & .NET 8.0 SDK & Untuk build/menjalankan proyek VB.NET (\texttt{PBL\_PVAI.vbproj}) \\
+Python & Python 3.10+ & Pastikan perintah \texttt{python} terdaftar di \texttt{PATH} sistem \\
+Database Engine & SQL Server Express LocalDB & Menggunakan instance \texttt{(localdb)\textbackslash MSSQLLocalDB} \\
+Driver ODBC & ODBC Driver 17 for SQL Server & Dibutuhkan oleh Python \texttt{pyodbc} \\
+Paket Python & \texttt{pyodbc>=5.0.0} & Dipasang melalui \texttt{pip install -r requirements.txt} \\
+\bottomrule
+\end{tabularx}
+\caption{Prasyarat sistem aplikasi Fuzzy Sugeno PNJ}
+\end{table}
+
+\section{Arsitektur \& Struktur Proyek}
+
+Database menggunakan file MDF lokal (\texttt{database.mdf}) yang dibuat dan dikelola secara \textbf{independen} di direktori eksekusi aplikasi (\texttt{Application.StartupPath}, misalnya \texttt{bin\textbackslash Debug\textbackslash net8.0-windows\textbackslash}), sehingga setiap salinan build memiliki file database lokalnya sendiri tanpa bentrok.
+
+\begin{lstlisting}
+PBL_PVAI/
+|-- Form1.vb              # Jendela utama, sidebar navigasi, StatusStrip, & CliWrap runner
+|-- Db.vb                 # Konfigurasi koneksi SqlConnection (AttachDbFilename)
+|-- DashboardPage.vb      # Halaman Dashboard (kartu statistik, grafik risiko, nilai terbaru)
+|-- CrudPage.vb           # Halaman CRUD generik + tombol aksi analisis
+|-- JurusanPage.vb        # Halaman manajemen Jurusan (kiri) & Program Studi (kanan)
+|-- NilaiPage.vb          # Halaman filter periode/mata kuliah & impor/kelola Nilai
+|-- TableDefs.vb          # Definisi tabel, query SQL, kolom pencarian, dan ekspor CSV
+|-- CsvUtil.vb            # Pembaca & penulis file CSV
+|-- EditorDialog.vb       # Form dialog modal untuk Tambah & Edit data
+|-- Theme.vb              # Tema visual (warna, tipografi, tombol, grid, pesan error)
+|-- main.py               # Entry point CLI Python (--init, --migration, --analyze)
+|-- database.py           # Pembuatan MDF idempoten & koneksi pyodbc
+|-- migration.py          # Eksekutor skema DDL dari migration.sql
+|-- migration.sql         # Skema tabel, constraint, dan trigger SQL Server
+|-- inference.py          # Mesin inferensi Fuzzy Sugeno (243 rules) & simpan ke database
+|-- mu.py                 # Fungsi keanggotaan Fuzzy (triangle & trapezoid)
+|-- seed.sql              # Data contoh idempoten untuk pengujian
+|-- requirements.txt      # Dependensi Python
+`-- PBL_PVAI.vbproj       # Konfigurasi proyek .NET 8 WinForms (CliWrap & SqlClient)
+\end{lstlisting}
+
+\section{Instalasi \& Menjalankan Aplikasi}
+
+\begin{enumerate}
+    \item \textbf{Pasang dependensi Python:}
+\begin{lstlisting}
+pip install -r requirements.txt
+\end{lstlisting}
+    \item \textbf{Jalankan aplikasi desktop VB.NET:}
+\begin{lstlisting}
+dotnet run --project PBL_PVAI.vbproj
+\end{lstlisting}
+    Atau buka \texttt{PBL\_PVAI.sln} di Visual Studio 2022 lalu tekan \textbf{F5} / \textbf{Start}.
+    \item \textbf{Proses Startup Otomatis:}
+    Saat jendela utama tampil pertama kali, indikator koneksi akan berubah menjadi \texttt{Menghubungkan...} dan aplikasi otomatis menjalankan:
+\begin{lstlisting}
+python main.py --init --migration
+\end{lstlisting}
+    \begin{itemize}
+        \item Jika \texttt{database.mdf} belum ada di folder eksekusi (\texttt{Application.StartupPath}), Python akan membuatnya secara otomatis dan menjalankan \texttt{migration.sql}.
+        \item Jika database dan tabel sudah ada, proses dilewati secara aman (idempoten).
+        \item Setelah siap, indikator koneksi berubah menjadi hijau (\texttt{LocalDB}) dan halaman \textbf{Dashboard} langsung dimuat.
+    \end{itemize}
+    \item \textbf{(Opsional) Mengisi Data Contoh:}
+    Jika ingin langsung mencoba aplikasi dengan data awal, jalankan \texttt{seed.sql}:
+\begin{lstlisting}
+sqlcmd -S "(localdb)\MSSQLLocalDB" -E -d FuzzySugenoPNJ -i seed.sql -f 65001
+\end{lstlisting}
+\end{enumerate}
+
+\section{Panduan Penggunaan GUI Aplikasi (Manual Book)}
+
+\subsection{Tata Letak Jendela Utama}
+Jendela utama aplikasi terdiri dari 4 bagian utama:
+\begin{enumerate}
+    \item \textbf{Sidebar Kiri (Navigasi):} Berisi daftar menu yang dikelompokkan dalam 4 kategori:
+    \begin{itemize}
+        \item \textbf{MENU:} \texttt{Dashboard}
+        \item \textbf{MASTER DATA:} \texttt{Jenjang}, \texttt{Jurusan}, \texttt{Mahasiswa}, \texttt{Mata Kuliah}
+        \item \textbf{AKADEMIK:} \texttt{Riwayat Semester}, \texttt{Nilai}
+        \item \textbf{ANALISIS:} \texttt{Hasil Analisis}
+    \end{itemize}
+    \item \textbf{Header Atas:} Menampilkan judul halaman aktif, deskripsi singkat halaman, serta indikator status koneksi database (\texttt{LocalDB}) di pojok kanan atas.
+    \item \textbf{Area Konten Utama:} Menampilkan halaman sesuai menu yang dipilih.
+    \item \textbf{StatusStrip (Bilah Status Bawah):} Menampilkan status terkini dari proses latar belakang Python (seperti inisialisasi database saat startup dan proses analisis Fuzzy Sugeno).
+\end{enumerate}
+
+\subsection{Menu Dashboard}
+Halaman ini terbuka secara otomatis setelah aplikasi terhubung ke database:
+\begin{itemize}
+    \item \textbf{Kartu Statistik (Baris Atas):} Menampilkan jumlah total \textbf{Mahasiswa}, \textbf{Jurusan}, \textbf{Prodi}, dan \textbf{Mata Kuliah}.
+    \item \textbf{Distribusi Profil Risiko (Panel Kiri):} Grafik batang horizontal yang menampilkan jumlah mahasiswa terbaru pada masing-masing kategori risiko (\textbf{Aman}, \textbf{Rendah}, \textbf{Sedang}, \textbf{Tinggi}).
+    \item \textbf{Ringkasan Nilai (Panel Kanan):} Menampilkan total data nilai, rata-rata nilai akhir, total alfa, jumlah kasus berisiko, dan jumlah data hasil analisis.
+    \item \textbf{Nilai Terbaru (Panel Bawah):} Tabel 8 data nilai mahasiswa yang terakhir diinput/diperbarui.
+\end{itemize}
+
+\subsection{Menu Master Data}
+Seluruh menu Master Data (kecuali \textbf{Jurusan}) menggunakan tampilan tabel standar dengan toolbar di bagian atas:
+\begin{itemize}
+    \item \textbf{Kotak Pencarian (\texttt{Cari data...}):} Ketik NIM, nama, kode, atau kata kunci lain untuk menyaring baris tabel secara instan.
+    \item \textbf{Tombol \texttt{Tambah}:} Membuka dialog formulir untuk menambahkan data baru.
+    \item \textbf{Tombol \texttt{Edit}:} Pilih satu baris pada tabel lalu klik \textbf{Edit} (atau \textbf{klik ganda} pada baris) untuk mengubah data.
+    \item \textbf{Tombol \texttt{Hapus}:} Pilih baris lalu klik \textbf{Hapus} dan konfirmasi penghapusan pada dialog yang muncul.
+    \item \textbf{Tombol \texttt{Muat Ulang}:} Mengambil data terbaru dari database.
+    \item \textbf{Tombol \texttt{Ekspor CSV}:} Menyimpan seluruh baris tabel ke file \texttt{.csv}.
+    \item \textbf{Tombol \texttt{Impor CSV}:} Mengunggah file \texttt{.csv} untuk menambah atau memperbarui data secara massal.
+\end{itemize}
+
+\noindent\textbf{Tips Impor CSV:} Lakukan \textbf{Ekspor CSV} terlebih dahulu untuk mendapatkan template header kolom yang tepat. Baris dengan ID atau kunci alami (\texttt{nim} pada Mahasiswa, \texttt{kode\_mk} pada Mata Kuliah) yang sudah ada di database akan otomatis diperbarui (\textit{upsert}).
+
+\subsubsection*{Detail Khusus Menu Jurusan}
+Menu \textbf{Jurusan} memiliki tampilan dua panel (kiri dan kanan):
+\begin{itemize}
+    \item \textbf{Panel Kiri (Daftar Jurusan):} Klik salah satu jurusan untuk melihat daftar program studinya di panel kanan. Gunakan tombol tambah/edit/hapus di panel kiri untuk mengelola data Jurusan.
+    \item \textbf{Panel Kanan (Prodi):} Menampilkan Program Studi milik jurusan yang sedang dipilih. Tombol \textbf{Tambah}, \textbf{Edit}, \textbf{Hapus}, \textbf{Impor CSV}, dan \textbf{Ekspor CSV} pada panel kanan mengelola data Program Studi pada jurusan tersebut.
+\end{itemize}
+
+\subsection{Menu Akademik --- Riwayat Semester}
+Menu ini digunakan untuk mencatat kondisi akademik dan kehadiran mahasiswa pada setiap semester:
+\begin{enumerate}
+    \item Klik \textbf{Riwayat Semester} di sidebar.
+    \item Klik \textbf{Tambah} untuk mencatat riwayat baru, lalu isi:
+    \begin{itemize}
+        \item \textbf{Mahasiswa} (NIM \& Nama)
+        \item \textbf{Smt} (semester ke-berapa)
+        \item \textbf{Tahun Akademik} (misal: \texttt{2024/2025})
+        \item \textbf{Status} (\texttt{AKTIF}, \texttt{CUTI}, \texttt{MENGUNDURKAN\_DIRI}, dll.)
+        \item \textbf{IPS} (Indeks Prestasi Semester)
+        \item \textbf{Jumlah Izin/Sakit (SKS)}, \textbf{Jumlah Alfa (SKS)}, dan \textbf{Menit Telat}
+    \end{itemize}
+    \item Data absensi dan status semester ini akan langsung memengaruhi perhitungan \textbf{Skor Penalti}, \textbf{Cuti/Mengulang}, \textbf{Jam Absen}, dan \textbf{Flag Override} saat analisis dijalankan.
+\end{enumerate}
+
+\subsection{Menu Akademik --- Nilai (Impor \& Kelola Nilai)}
+Menu ini dirancang untuk menginput dan mengelola nilai mahasiswa per periode dan mata kuliah:
+\begin{enumerate}
+    \item Pada panel atas (\textbf{Periode \& Mata Kuliah}), pilih \textbf{Tahun Akademik}, \textbf{Semester}, dan \textbf{Mata Kuliah}.
+    \item Klik tombol \textbf{Muat} untuk menampilkan daftar nilai yang sudah ada pada periode \& mata kuliah tersebut.
+    \item Untuk mengimpor nilai secara massal, siapkan file \texttt{.csv} dengan format header wajib:
+\begin{lstlisting}
+nim,nama,na,jumlah_alfa
+2507419001,Demo Aman,85.5,0
+\end{lstlisting}
+    \item Klik tombol \textbf{Impor CSV} lalu pilih file CSV Anda. Jika mahasiswa pada periode tersebut belum memiliki entri di \textbf{Riwayat Semester}, aplikasi akan otomatis membuatkannya dengan status \texttt{AKTIF}. Nilai huruf dan angka mutu dihitung otomatis oleh database.
+    \item Gunakan \textbf{Ekspor CSV} untuk mengunduh daftar nilai yang tampil, atau pilih baris lalu klik \textbf{Hapus Nilai} untuk menghapus entri nilai tertentu.
+\end{enumerate}
+
+\subsection{Menu Analisis --- Hasil Analisis Risiko}
+Menu ini digunakan untuk menjalankan perhitungan Fuzzy Sugeno dan melihat hasilnya:
+\begin{enumerate}
+    \item Klik \textbf{Hasil Analisis} di sidebar bagian \textbf{ANALISIS}.
+    \item Tabel menampilkan \textbf{1 hasil analisis terbaru untuk setiap mahasiswa} (kolom meliputi \texttt{NIM}, \texttt{Nama}, \texttt{Tanggal}, \texttt{IPK}, \texttt{IPS Terakhir}, \texttt{Skor Penalti}, \texttt{Cuti/Mengulang}, \texttt{Jam Absen}, \texttt{Skor (Z)}, \texttt{Override (Z)}, \texttt{Profil}, serta checkbox flag \texttt{DO Absen}, \texttt{Larangan UAS}, dan \texttt{Mengundurkan Diri}).
+    \item Klik tombol \textbf{Jalankan Analisis} di toolbar kanan atas:
+    \begin{itemize}
+        \item Tombol akan nonaktif sementara selama skrip Python berjalan.
+        \item Perhatikan \textbf{StatusStrip} di bagian bawah layar: saat memproses tampil \textit{``Menjalankan analisis Python (main.py --analyze)...''}; saat berhasil (\texttt{exit code 0}) tampil \textit{``Analisis selesai dan data berhasil dimuat ulang.''} dan tabel otomatis dimuat ulang menampilkan hasil terbaru.
+        \item Jika gagal, \texttt{StatusStrip} menampilkan kode error dan dialog pesan akan menampilkan detail error dari Python.
+    \end{itemize}
+    \item Gunakan kotak \textbf{Cari data...}, tombol \textbf{Ekspor CSV} untuk mengunduh laporan hasil analisis, atau \textbf{Hapus} untuk menghapus baris riwayat tertentu.
+\end{enumerate}
+
+\subsubsection*{Interpretasi Profil Risiko}
+Setiap baris pada tabel \textbf{Hasil Analisis} diberi warna latar berbeda sesuai profil risikonya agar mudah dibedakan secara visual:
+
+\begin{table}[h!]
+\centering
+\small
+\begin{tabularx}{\textwidth}{@{}l l l X@{}}
+\toprule
+\textbf{Rentang Skor (\texttt{z\_value})} & \textbf{Profil Risiko} & \textbf{Warna Baris Tabel} & \textbf{Keterangan} \\
+\midrule
+$0 - 25$ & \textbf{Aman} & Hijau lembut & Performa akademik dan kehadiran baik \\
+$25 - 50$ & \textbf{Rendah} & Biru lembut & Risiko ringan, perlu pemantauan berkala \\
+$50 - 75$ & \textbf{Sedang} & Kuning lembut & Risiko menengah, disarankan pembinaan akademik \\
+$75 - 100$ & \textbf{Tinggi} & Merah lembut & Risiko tinggi gagal studi / DO \\
+\bottomrule
+\end{tabularx}
+\caption{Interpretasi skor defuzzifikasi dan pewarnaan baris profil risiko}
+\end{table}
+
+\noindent\textbf{Aturan Override:} Apabila salah satu flag (\texttt{DO Absen}, \texttt{Larangan UAS}, atau \texttt{Mengundurkan Diri}) bernilai aktif/tercentang, sistem otomatis menetapkan \texttt{Override (Z) = 100} dan profil risiko \textbf{Tinggi}.
+
+\section{Panduan Testing Menggunakan Dataset CSV (\texttt{csv\_set\_for\_testing/})}
+
+Folder \texttt{csv\_set\_for\_testing/} berisi 13 file CSV siap pakai untuk menguji seluruh alur aplikasi dari impor master data hingga analisis Fuzzy Sugeno melalui GUI. \textbf{Ikuti urutan impor berikut} agar relasi (\textit{foreign key}) antar tabel terpenuhi:
+
+\subsection*{Langkah 1 --- Impor Master Data}
+\begin{enumerate}
+    \item \textbf{Jenjang:} Buka menu \textbf{Jenjang} $\rightarrow$ klik \textbf{Impor CSV} $\rightarrow$ pilih \texttt{csv\_set\_for\_testing/01\_master\_jenjang.csv}.
+    \item \textbf{Jurusan:} Buka menu \textbf{Jurusan} $\rightarrow$ pada panel kiri (\textbf{Jurusan}), klik \textbf{Impor CSV} $\rightarrow$ pilih \texttt{csv\_set\_for\_testing/02a\_master\_jurusan.csv}.
+    \item \textbf{Program Studi:} Masih di menu \textbf{Jurusan}, klik baris \textbf{Teknik Informatika dan Komputer} pada panel kiri $\rightarrow$ pada panel kanan (\textbf{Prodi}), klik \textbf{Impor CSV} $\rightarrow$ pilih \texttt{csv\_set\_for\_testing/02b\_master\_prodi\_tik.csv}.
+    \item \textbf{Mata Kuliah:} Buka menu \textbf{Mata Kuliah} $\rightarrow$ klik \textbf{Impor CSV} $\rightarrow$ pilih \texttt{csv\_set\_for\_testing/03\_master\_mata\_kuliah.csv}.
+    \item \textbf{Mahasiswa:} Buka menu \textbf{Mahasiswa} $\rightarrow$ klik \textbf{Impor CSV} $\rightarrow$ pilih \texttt{csv\_set\_for\_testing/04\_master\_mahasiswa.csv}.
+\end{enumerate}
+
+\subsection*{Langkah 2 --- Impor Riwayat Semester}
+\begin{enumerate}
+    \setcounter{enumi}{5}
+    \item \textbf{Riwayat Semester:} Buka menu \textbf{Riwayat Semester} $\rightarrow$ klik \textbf{Impor CSV} $\rightarrow$ pilih \texttt{csv\_set\_for\_testing/05\_akademik\_riwayat\_semester.csv}.
+\end{enumerate}
+
+\subsection*{Langkah 3 --- Impor Nilai per Periode \& Mata Kuliah}
+\begin{enumerate}
+    \setcounter{enumi}{6}
+    \item Buka menu \textbf{Nilai}, lalu impor ke-7 file nilai berikut dengan memilih \textbf{Tahun Akademik}, \textbf{Semester}, dan \textbf{Mata Kuliah} yang sesuai sebelum menekan \textbf{Impor CSV}:
+\end{enumerate}
+
+\begin{longtable}{@{}p{7.8cm} l l p{3.2cm}@{}}
+\toprule
+\textbf{File CSV} & \textbf{Tahun} & \textbf{Smt} & \textbf{Mata Kuliah} \\
+\midrule
+\endhead
+\texttt{06a\_nilai\_2026\_2027\_Ganjil\_TIK304\_Kecerdasan\_Buatan\_Smt3.csv} & \texttt{2026/2027} & \texttt{Ganjil} & \texttt{TIK304} (Kecerdasan Buatan) \\
+\texttt{06b\_nilai\_2026\_2027\_Ganjil\_TIK108\_Algoritma\_Smt1.csv} & \texttt{2026/2027} & \texttt{Ganjil} & \texttt{TIK108} (Algoritma) \\
+\texttt{06c\_nilai\_2025\_2026\_Genap\_TIK208\_Struktur\_Data\_Smt2.csv} & \texttt{2025/2026} & \texttt{Genap} & \texttt{TIK208} (Struktur Data) \\
+\texttt{06d\_nilai\_2025\_2026\_Genap\_TIK408\_SPK\_Smt4.csv} & \texttt{2025/2026} & \texttt{Genap} & \texttt{TIK408} (SPK) \\
+\texttt{06e\_nilai\_2026\_2027\_Ganjil\_TIK506\_Implementasi\_Sistem\_Smt5.csv} & \texttt{2026/2027} & \texttt{Ganjil} & \texttt{TIK506} (Implementasi Sistem) \\
+\texttt{06f\_nilai\_2025\_2026\_Genap\_TIK605\_Machine\_Learning\_Smt6.csv} & \texttt{2025/2026} & \texttt{Genap} & \texttt{TIK605} (Machine Learning) \\
+\texttt{06g\_nilai\_2026\_2027\_Ganjil\_TIK701\_Magang\_Industri\_Smt7.csv} & \texttt{2026/2027} & \texttt{Ganjil} & \texttt{TIK701} (Magang Industri) \\
+\bottomrule
+\caption{Pemetaan file CSV nilai ke filter periode dan mata kuliah}
+\end{longtable}
+
+\subsection*{Langkah 4 --- Jalankan Analisis \& Verifikasi Hasil}
+\begin{enumerate}
+    \setcounter{enumi}{7}
+    \item Buka menu \textbf{Hasil Analisis}.
+    \item Klik tombol \textbf{Jalankan Analisis} pada toolbar kanan atas.
+    \item Tunggu hingga \texttt{StatusStrip} di bawah jendela menampilkan \textit{``Analisis selesai dan data berhasil dimuat ulang.''} --- tabel akan otomatis menampilkan hasil analisis terbaru untuk seluruh mahasiswa dari dataset uji.
+    \item Buka menu \textbf{Dashboard} untuk melihat pembaruan kartu statistik dan grafik distribusi profil risiko.
+\end{enumerate}
+
+\section{Penggunaan CLI Python (Opsional)}
+
+Selain melalui GUI, backend Python (\texttt{main.py}) dapat dijalankan langsung melalui terminal pada direktori aplikasi:
+
+\begin{lstlisting}
+# Inisialisasi file database.mdf (idempoten) & migrasi skema tabel
+python main.py --init --migration
+
+# Menjalankan analisis Fuzzy Sugeno & menyimpan hasil ke database
+python main.py --analyze
+
+# Menjalankan semua tahap sekaligus
+python main.py --init --migration --analyze
+\end{lstlisting}
+
+\section{Pemecahan Masalah (Troubleshooting)}
+
+\begin{itemize}
+    \item \textbf{Error \texttt{python} tidak ditemukan saat startup / analisis:}
+    Pastikan Python sudah terinstal dan dicentang opsi \textit{``Add Python to PATH''}, lalu uji dengan menjalankan \texttt{python --version} di Command Prompt.
+    \item \textbf{Error \texttt{ODBC Driver 17 for SQL Server} tidak ditemukan:}
+    Unduh dan pasang \textit{Microsoft ODBC Driver 17 for SQL Server} dari situs resmi Microsoft.
+    \item \textbf{Error koneksi LocalDB:}
+    Pastikan SQL Server Express LocalDB terpasang dan instance berjalan. Dapat diuji dengan perintah \texttt{sqllocaldb info MSSQLLocalDB}.
+    \item \textbf{Gagal build karena \texttt{PBL\_PVAI.exe} terkunci:}
+    Tutup jendela aplikasi \texttt{PBL\_PVAI} yang sedang berjalan sebelum menjalankan \texttt{dotnet build} atau \texttt{dotnet run}.
+\end{itemize}
+
+\section{Kredit}
+
+Aplikasi dan dokumentasi ini dikembangkan oleh:
+
+\medskip
+\noindent\textbf{Kelompok 4 TI 3B PNJ 2025}
+\begin{itemize}
+    \item Mohamad Malik Fadillah Arwin
+    \item Kesya Rizqia Nurramadhani
+    \item Naveta Candra Chairullah
+    \item Dhani Wira Saputra
+    \item Riska Cahya Meilani Putri
+\end{itemize}
+
+\end{document}
