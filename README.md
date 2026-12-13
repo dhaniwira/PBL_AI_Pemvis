@@ -2,6 +2,13 @@
 
 **Fuzzy Sugeno PNJ — Dashboard Akademik** adalah aplikasi desktop berbasis Windows Forms (VB.NET / .NET 8) yang terintegrasi dengan mesin inferensi **Fuzzy Sugeno Orde-Nol (243 aturan)** pada Python untuk mengelola data akademik mahasiswa Politeknik Negeri Jakarta (PNJ) serta memprediksi tingkat risiko kelulusan mahasiswa secara otomatis.
 
+**Disusun oleh Kelompok 4 TI 3B PNJ 2025:**
+- Mohamad Malik Fadillah Arwin
+- Kesya Rizqia Nurramadhani
+- Naveta Candra Chairullah
+- Dhani Wira Saputra
+- Riska Cahya Meilani Putri
+
 ---
 
 ## Daftar Isi
@@ -296,3 +303,8 @@ python main.py --init --migration --analyze
 Aplikasi dan dokumentasi ini dikembangkan oleh:
 
 **Kelompok 4 TI 3B PNJ 2025**
+- Mohamad Malik Fadillah Arwin
+- Kesya Rizqia Nurramadhani
+- Naveta Candra Chairullah
+- Dhani Wira Saputra
+- Riska Cahya Meilani Putri
