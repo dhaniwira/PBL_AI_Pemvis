@@ -257,8 +257,30 @@ Public Class CrudPage
     End Sub
 
     Private Sub GridDataBindingComplete(sender As Object, e As DataGridViewBindingCompleteEventArgs)
+        ApplyRiskRowColors()
         UpdateStatus()
         UpdateButtons()
+    End Sub
+
+    Private Sub ApplyRiskRowColors()
+        If Not _grid.Columns.Contains("profil_risiko") Then Return
+        For Each row As DataGridViewRow In _grid.Rows
+            If row.IsNewRow Then Continue For
+            Dim profil = Convert.ToString(row.Cells("profil_risiko").Value).Trim()
+            Select Case profil
+                Case "Aman"
+                    row.DefaultCellStyle.BackColor = Color.FromArgb(220, 252, 231)
+                Case "Rendah"
+                    row.DefaultCellStyle.BackColor = Color.FromArgb(224, 242, 254)
+                Case "Sedang"
+                    row.DefaultCellStyle.BackColor = Color.FromArgb(254, 249, 195)
+                Case "Tinggi"
+                    row.DefaultCellStyle.BackColor = Color.FromArgb(254, 226, 226)
+                Case Else
+                    row.DefaultCellStyle.BackColor = Color.Empty
+            End Select
+            row.DefaultCellStyle.ForeColor = Theme.TextMain
+        Next
     End Sub
 
     Private Sub GridCellFormatting(sender As Object, e As DataGridViewCellFormattingEventArgs)

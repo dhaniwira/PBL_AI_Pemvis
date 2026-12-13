@@ -206,12 +206,14 @@ Menu ini digunakan untuk menjalankan perhitungan Fuzzy Sugeno dan melihat hasiln
 4. Anda dapat menggunakan kotak **Cari data...**, tombol **Ekspor CSV** untuk mengunduh laporan hasil analisis, atau **Hapus** untuk menghapus baris riwayat tertentu.
 
 #### Interpretasi Profil Risiko
-| Rentang Skor (`z_value`) | Profil Risiko | Keterangan |
-|---|---|---|
-| `0 – 25` | **Aman** | Performa akademik dan kehadiran baik |
-| `25 – 50` | **Rendah** | Risiko ringan, perlu pemantauan berkala |
-| `50 – 75` | **Sedang** | Risiko menengah, disarankan pembinaan akademik |
-| `75 – 100` | **Tinggi** | Risiko tinggi gagal studi / DO |
+Setiap baris pada tabel **Hasil Analisis** diberi warna latar berbeda sesuai profil risikonya agar mudah dibedakan secara visual:
+
+| Rentang Skor (`z_value`) | Profil Risiko | Warna Baris Tabel | Keterangan |
+|---|---|---|---|
+| `0 – 25` | **Aman** | Hijau lembut | Performa akademik dan kehadiran baik |
+| `25 – 50` | **Rendah** | Biru lembut | Risiko ringan, perlu pemantauan berkala |
+| `50 – 75` | **Sedang** | Kuning lembut | Risiko menengah, disarankan pembinaan akademik |
+| `75 – 100` | **Tinggi** | Merah lembut | Risiko tinggi gagal studi / DO |
 
 > **Aturan Override**: Apabila salah satu flag (`DO Absen`, `Larangan UAS`, atau `Mengundurkan Diri`) bernilai aktif/tercentang, sistem otomatis menetapkan `Override (Z) = 100` dan profil risiko **Tinggi**.
 
