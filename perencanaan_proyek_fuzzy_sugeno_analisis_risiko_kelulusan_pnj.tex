@@ -1,0 +1,671 @@
+\documentclass[11pt, a4paper]{article}
+\usepackage[a4paper, margin=2.5cm]{geometry}
+\usepackage{fontspec}
+\usepackage[indonesian, english, bidi=basic, provide=*]{babel}
+\babelprovide[import, onchar=ids fonts]{indonesian}
+\babelprovide[import, onchar=ids fonts]{english}
+\babelfont{rm}{Noto Sans}
+\usepackage{enumitem}
+\setlist[itemize]{label=-}
+\usepackage{amsmath}
+\usepackage{booktabs}
+\usepackage{longtable}
+\usepackage{array}
+\usepackage{hyperref}
+
+\title{\textbf{Perencanaan Komprehensif Proyek Implementasi Fuzzy Sugeno:\\
+Analisis Profil Risiko Kelulusan Tidak Tepat Waktu Mahasiswa PNJ}}
+\author{Berdasarkan Peraturan Pendidikan Politeknik Negeri Jakarta Nomor 004/PL3.1/OT/2018}
+\date{}
+
+\begin{document}
+
+\maketitle
+
+\section{Dasar Penyusunan dan Ruang Lingkup}
+
+Seluruh perencanaan dalam dokumen ini disusun semata-mata berdasarkan tiga sumber: (1) Buku Peraturan Pendidikan Politeknik Negeri Jakarta Nomor 004/PL3.1/OT/2018, (2) ketentuan awal proyek, dan (3) keputusan perancangan yang telah ditetapkan.
+
+\begin{itemize}
+    \item \textbf{Jenjang Pendidikan:} Dirancang dinamis untuk seluruh jenjang yang diatur dalam Pasal 4 dan Pasal 5 (Diploma I, Diploma II, Diploma III, Sarjana Terapan, Sarjana Terapan Lanjutan, dan Magister Terapan) berdasarkan batasan yang tersimpan di database.
+    \item \textbf{Cakupan Data:} Data historis riwayat studi dari semester 1 hingga semester saat ini.
+    \item \textbf{Status Cuti Tidak Direncanakan:} Sesuai Pasal 27 Ayat (4) dan keputusan perancangan, cuti tidak direncanakan tidak diperhitungkan dalam masa studi dan tidak dihitung sebagai keterlambatan penyelesaian studi.
+    \item \textbf{Ketidakhadiran:} Dimasukkan ke dalam analisis karena merujuk pada sanksi akademis (Pasal 22 Ayat 5 dan Pasal 23 Ayat 1--5), sedangkan pelanggaran tata tertib non-akademik lainnya diabaikan.
+    \item \textbf{Sisa Masa Studi dan SKS:} Tidak dijadikan variabel input fuzzy tersendiri karena telah terwakili oleh riwayat status mengulang/cuti, namun batasannya tetap disimpan pada tabel master database.
+    \item \textbf{Metode Fuzzy:} Fuzzy Sugeno Orde-Nol dengan 4 profil risiko output: \textbf{Aman}, \textbf{Rendah}, \textbf{Sedang}, dan \textbf{Tinggi}.
+    \item \textbf{Teknologi:} Database Microsoft SQL Server (\texttt{.mdf}) dengan pengolahan data menggunakan bahasa pemrograman Python.
+\end{itemize}
+
+\section{Spesifikasi Data dan Variabel Input Fuzzy}
+
+Sistem menggunakan 5 variabel input fuzzy yang diturunkan dari aturan akademik dalam buku peraturan dan keputusan perancangan:
+
+\begin{table}[h!]
+\centering
+\small
+\begin{tabular}{@{}p{0.8cm}p{3.2cm}p{5.5cm}p{5.2cm}@{}}
+\toprule
+V4 & Riwayat Cuti / Mengulang & Akumulasi semester berstatus cuti (akibat nilai, akibat ketidakhadiran, atas permintaan mahasiswa), mengulang, dan tidak registrasi dari semester 1 s.d. saat ini. Cuti tidak direncanakan dikecualikan. & Pasal 2 Ayat (3)--(4), Pasal 12 Ayat (4), Pasal 24--27; Keputusan perancangan \\
+\addlinespace
+V5 & Ketidakhadiran & Total jam ketidakhadiran (izin/sakit + alfa) pada semester terakhir. Ambang 1.900 menit (alfa + telat) dan alfa $>20\%$ per MK diproses sebagai \textit{crisp check}. & Pasal 22 Ayat (2), (5), Pasal 23 Ayat (1)--(5); Keputusan Opsi A \\
+\bottomrule
+\end{tabular}
+\caption{Daftar Variabel Input Fuzzy Sugeno}
+\end{table}
+
+\section{Struktur Database Microsoft SQL Server (\texttt{.mdf})}
+
+Struktur database relasional berikut dirancang pada berkas \texttt{.mdf} Microsoft SQL Server untuk menyimpan batasan dinamis seluruh jenjang (Pasal 4, Pasal 5, dan Pasal 6 Ayat 1), riwayat studi per semester, detail nilai mata kuliah dengan \textit{raw score} 0--100, serta hasil analisis profil risiko beserta penanda pelanggaran tegas (\textit{crisp flags}).
+
+{\small
+\begin{verbatim}
+-- 1. Master Jenjang Pendidikan (Dinamis sesuai Pasal 4, Pasal 5, & Pasal 6 Ayat 1)
+CREATE TABLE Master_Jenjang (
+    id_jenjang INT IDENTITY(1,1) PRIMARY KEY,
+    nama_jenjang VARCHAR(50) NOT NULL,
+    masa_studi_normal_smt INT NOT NULL,          -- Pasal 4: 2, 4, 6, 8, 2, 4
+    masa_studi_maks_smt INT NOT NULL,            -- Pasal 4: 4, 6, 10, 14, 6, 8
+    sks_minimal INT NOT NULL,                    -- Pasal 5: 36, 72, 108, 144, dst.
+    sks_maksimal INT NOT NULL,                   -- Pasal 5: 48, 96, 120, 160, dst.
+    jumlah_pertemuan_per_semester INT NOT NULL DEFAULT 16 -- Pasal 6 Ayat (1)
+);
+
+-- 1b. Tabel Non-Fungsional: Hirarki Jurusan dan Program Studi
+CREATE TABLE Jurusan (
+    id_jurusan INT IDENTITY(1,1) PRIMARY KEY,
+    nama_jurusan VARCHAR(100) NOT NULL
+);
+
+CREATE TABLE Prodi (
+    id_prodi INT IDENTITY(1,1) PRIMARY KEY,
+    id_jurusan INT NOT NULL FOREIGN KEY REFERENCES Jurusan(id_jurusan),
+    nama_prodi VARCHAR(100) NOT NULL
+);
+
+-- 2. Data Mahasiswa
+CREATE TABLE Mahasiswa (
+    nim VARCHAR(20) PRIMARY KEY,
+    nama VARCHAR(100) NOT NULL,
+    id_jenjang INT NOT NULL FOREIGN KEY REFERENCES Master_Jenjang(id_jenjang),
+    id_prodi INT NOT NULL FOREIGN KEY REFERENCES Prodi(id_prodi)
+);
+
+-- 3. Master Mata Kuliah (Pasal 1 & Pasal 12)
+CREATE TABLE Mata_Kuliah (
+    kode_mk VARCHAR(20) PRIMARY KEY,
+    nama_mk VARCHAR(100) NOT NULL,
+    sks INT NOT NULL,
+    kategori_mk VARCHAR(10) NOT NULL CHECK (kategori_mk IN ('UMUM', 'MPK', 'MKKU'))
+);
+
+-- 4. Riwayat Studi Per Semester (Semester 1 s.d. Saat Ini)
+CREATE TABLE Riwayat_Semester (
+    id_riwayat INT IDENTITY(1,1) PRIMARY KEY,
+    nim VARCHAR(20) NOT NULL FOREIGN KEY REFERENCES Mahasiswa(nim),
+    semester_ke INT NOT NULL,
+    tahun_akademik VARCHAR(9) NOT NULL,
+    status_semester VARCHAR(30) NOT NULL CHECK (status_semester IN (
+        'AKTIF',
+        'MENGULANG',
+        'CUTI_NILAI',
+        'CUTI_ABSEN',
+        'CUTI_PERMINTAAN',
+        'CUTI_TIDAK_DIRENCANAKAN', -- Tidak dihitung keterlambatan (Pasal 27 Ayat 4)
+        'TIDAK_REGISTRASI'         -- Pasal 2 Ayat (3)-(4)
+    )),
+    ips DECIMAL(3,2) NULL,                           -- Pasal 11
+    jam_izin_sakit DECIMAL(5,2) NOT NULL DEFAULT 0,  -- Pasal 21 & Pasal 23
+    menit_alfa INT NOT NULL DEFAULT 0,               -- Pasal 22 Ayat (2) & Pasal 23
+    menit_telat INT NOT NULL DEFAULT 0               -- Pasal 22 Ayat (2)
+);
+
+-- 5. Detail Nilai Mata Kuliah Per Semester (Raw 0-100; Mutu diisi Trigger)
+CREATE TABLE Nilai_Mata_Kuliah (
+    id_nilai INT IDENTITY(1,1) PRIMARY KEY,
+    id_riwayat INT NOT NULL FOREIGN KEY REFERENCES Riwayat_Semester(id_riwayat),
+    kode_mk VARCHAR(20) NOT NULL FOREIGN KEY REFERENCES Mata_Kuliah(kode_mk),
+    nilai_akhir DECIMAL(5,2) NOT NULL CHECK (nilai_akhir BETWEEN 0 AND 100),
+    huruf_mutu VARCHAR(2) NULL CHECK (
+        huruf_mutu IN ('A','A-','B+','B','B-','C+','C','D','E')
+    ), -- Diisi otomatis oleh Trigger (Pasal 10 Ayat 1)
+    angka_mutu DECIMAL(2,1) NULL, -- Diisi otomatis oleh Trigger (Pasal 10 Ayat 1)
+    jumlah_alfa_pertemuan INT NOT NULL DEFAULT 0 -- Untuk cek >20% UAS (Pasal 22 Ayat 5)
+);
+
+-- 6. Hasil Analisis Profil Risiko Fuzzy Sugeno
+CREATE TABLE Hasil_Analisis_Risiko (
+    id_analisis INT IDENTITY(1,1) PRIMARY KEY,
+    nim VARCHAR(20) NOT NULL FOREIGN KEY REFERENCES Mahasiswa(nim),
+    tanggal_analisis DATETIME NOT NULL DEFAULT GETDATE(),
+    ipk_input DECIMAL(3,2) NOT NULL,
+    ips_terakhir_input DECIMAL(3,2) NOT NULL,
+    skor_penalti_input INT NOT NULL,
+    jumlah_cuti_mengulang_input INT NOT NULL,
+    jam_absen_input DECIMAL(5,2) NOT NULL,
+    skor_defuzzifikasi DECIMAL(5,2) NOT NULL,
+    profil_risiko VARCHAR(10) NOT NULL CHECK (
+        profil_risiko IN ('Aman', 'Rendah', 'Sedang', 'Tinggi')
+    ),
+    flag_do_absen_menit BIT NOT NULL DEFAULT 0,   -- >= 1.900 menit alfa+telat (Pasal 22 Ayat 2)
+    flag_larangan_uas BIT NOT NULL DEFAULT 0,     -- Alfa > 20% pertemuan MK (Pasal 22 Ayat 5)
+    flag_mengundurkan_diri BIT NOT NULL DEFAULT 0 -- 2x TIDAK_REGISTRASI berturut-turut (Pasal 2 Ayat 4)
+);
+\end{verbatim}
+}
+
+\section{Perancangan Fuzzy Sugeno Orde-Nol}
+
+\subsection{Fungsi Keanggotaan (Kurva Trapesium dan Segitiga)}
+
+Seluruh parameter titik batas kurva keanggotaan diturunkan dari ambang batas angka yang tercantum dalam buku peraturan:
+
+\begin{enumerate}
+    \item \textbf{V1 -- IPK} (Domain: $0{,}00$ s.d. $4{,}00$; Dasar: ambang lulus $2{,}00$ dan rentang yudisium $2{,}76 / 3{,}01 / 3{,}51$ pada Pasal 14 Ayat 4 \& Pasal 15 Ayat 1):
+    \begin{itemize}
+        \item \textbf{Rendah (R)} -- Trapesium: $[0{,}00;\; 0{,}00;\; 2{,}00;\; 2{,}76]$
+        \item \textbf{Cukup (C)} -- Segitiga: $[2{,}00;\; 2{,}76;\; 3{,}51]$
+        \item \textbf{Baik (B)} -- Trapesium: $[2{,}76;\; 3{,}51;\; 4{,}00;\; 4{,}00]$
+    \end{itemize}
+    \item \textbf{V2 -- IPS Terakhir} (Domain: $0{,}00$ s.d. $4{,}00$; Dasar: ambang lulus semester $2{,}00$ pada Pasal 12 Ayat 1--2 dan skala mutu Pasal 10 Ayat 1):
+    \begin{itemize}
+        \item \textbf{Rendah (R)} -- Trapesium: $[0{,}00;\; 0{,}00;\; 2{,}00;\; 2{,}50]$
+        \item \textbf{Cukup (C)} -- Segitiga: $[2{,}00;\; 2{,}75;\; 3{,}50]$
+        \item \textbf{Baik (B)} -- Trapesium: $[2{,}75;\; 3{,}50;\; 4{,}00;\; 4{,}00]$
+    \end{itemize}
+    \item \textbf{V3 -- Skor Penalti Nilai Bermasalah} (Domain: $0$ s.d. $\ge 6$; Dasar: Pasal 12 Ayat 1--2, di mana maks. 2 nilai D umum = skor 2 masih lulus, sedangkan skor $\ge 3$ berarti $>2$ nilai D umum atau terdapat $D_{\text{MKKU}}$, $D_{\text{MPK}}$, atau $E$ yang memicu tidak lulus):
+    \begin{itemize}
+        \item \textbf{Aman (A)} -- Trapesium: $[0;\; 0;\; 0;\; 1]$
+        \item \textbf{Waspada (W)} -- Segitiga: $[0;\; 1{,}5;\; 3]$
+        \item \textbf{Kritis (K)} -- Trapesium: $[2;\; 3;\; 100;\; 100]$
+    \end{itemize}
+    \item \textbf{V4 -- Riwayat Cuti / Mengulang} (Domain: $0$ s.d. $\ge 4$ semester; Dasar: Pasal 12 Ayat 4, Pasal 25--26, mengecualikan Pasal 27 Ayat 4):
+    \begin{itemize}
+        \item \textbf{Tidak Pernah (TP)} -- Trapesium: $[0;\; 0;\; 0;\; 1]$
+        \item \textbf{Pernah (P)} -- Segitiga: $[0;\; 1;\; 2]$
+        \item \textbf{Berulang (BR)} -- Trapesium: $[1;\; 2;\; 14;\; 14]$
+    \end{itemize}
+    \item \textbf{V5 -- Ketidakhadiran} (Domain: $0$ s.d. $\ge 114$ jam/semester; Dasar: Pasal 23 Ayat 1--2, yaitu Surat Pemberitahuan 1 = 38 jam, Surat Pemberitahuan 2 = 76 jam, Batas Maksimum = 114 jam):
+    \begin{itemize}
+        \item \textbf{Aman (A)} -- Trapesium: $[0;\; 0;\; 38;\; 76]$
+        \item \textbf{Peringatan (PR)} -- Segitiga: $[38;\; 76;\; 114]$
+        \item \textbf{Kritis (K)} -- Trapesium: $[76;\; 114;\; 200;\; 200]$
+    \end{itemize}
+\end{enumerate}
+
+\subsection{Konsekuen, Inferensi, dan Defuzzifikasi}
+
+\begin{itemize}
+    \item \textbf{Konstanta Output ($z_i$):} Aman $= 0$, Rendah $= 33$, Sedang $= 67$, Tinggi $= 100$.
+    \item \textbf{Operator Inferensi (AND):} $\alpha_i = \min(\mu_{V1}, \mu_{V2}, \mu_{V3}, \mu_{V4}, \mu_{V5})$.
+    \item \textbf{Defuzzifikasi (\textit{Weighted Average}):}
+    \[
+    Z = \frac{\sum_{i=1}^{243} (\alpha_i \cdot z_i)}{\sum_{i=1}^{243} \alpha_i}
+    \]
+    \item \textbf{Pemetaan Nilai $Z$ ke 4 Profil Risiko:}
+    \begin{itemize}
+        \item $0 \le Z \le 25 \rightarrow$ \textbf{Aman}
+        \item $25 < Z \le 50 \rightarrow$ \textbf{Rendah}
+        \item $50 < Z \le 75 \rightarrow$ \textbf{Sedang}
+        \item $75 < Z \le 100 \rightarrow$ \textbf{Tinggi}
+    \end{itemize}
+\end{itemize}
+
+\subsection{Dasar Penentuan Konsekuen pada Seluruh 243 Rule}
+
+Penentuan konsekuen setiap rule dilakukan secara deterministik berdasarkan tingkat keparahan aturan buku:
+\begin{enumerate}
+    \item \textbf{Kondisi Kritis Langsung $\rightarrow$ Tinggi (100):} Jika minimal satu kondisi berikut terpenuhi: $\text{IPS Terakhir} = \text{R}$ (Pasal 12 Ayat 2a), $\text{Penalti Nilai} = \text{K}$ (Pasal 12 Ayat 2b--c), $\text{Ketidakhadiran} = \text{K}$ (Pasal 23 Ayat 1), atau $\text{Riwayat Cuti/Mengulang} = \text{BR}$.
+    \item \textbf{Kombinasi Non-Kritis:} Dihitung dari akumulasi bobot faktor risiko $S$:
+    \begin{itemize}
+        \item IPK: $\text{B}=0$, $\text{C}=1$, $\text{R}=2$
+        \item IPS Terakhir: $\text{B}=0$, $\text{C}=1$
+        \item Penalti Nilai: $\text{A}=0$, $\text{W}=1$
+        \item Riwayat Cuti/Mengulang: $\text{TP}=0$, $\text{P}=2$
+        \item Ketidakhadiran: $\text{A}=0$, $\text{PR}=1$
+    \end{itemize}
+    Pemetaan $S$: $S=0 \rightarrow \text{Aman (0)}$; $S \in \{1,2\} \rightarrow \text{Rendah (33)}$; $S \in \{3,4\} \rightarrow \text{Sedang (67)}$; $S \ge 5 \rightarrow \text{Tinggi (100)}$.
+\end{enumerate}
+
+\section{Arsitektur Implementasi Python}
+
+Alur pengolahan data pada Python yang terhubung ke berkas database \texttt{.mdf} terdiri atas empat modul utama:
+\begin{enumerate}
+    \item \textbf{Koneksi Database:} Menggunakan pustaka \texttt{pyodbc} (ODBC Driver for SQL Server) untuk menghubungkan Python ke berkas \texttt{.mdf} melalui SQL Server Express / LocalDB (\texttt{AttachDbFilename=...}).
+    \item \textbf{Ekstraksi Fitur Historis dan \textit{Crisp Checks}:}
+    \begin{itemize}
+        \item Menjalankan \textit{SQL Query} (Lampiran B) untuk memperoleh IPK kumulatif (Pasal 14 Ayat 2), \texttt{ips} semester terakhir, skor penalti $1 \times D_{\text{Umum}} + 3 \times D_{\text{MKKU}} + 3 \times D_{\text{MPK}} + 3 \times E$ pada semester terakhir, jumlah semester keterlambatan (\texttt{MENGULANG}, \texttt{CUTI\_NILAI}, \texttt{CUTI\_ABSEN}, \texttt{CUTI\_PERMINTAAN}, \texttt{TIDAK\_REGISTRASI}), serta total jam absen semester terakhir ($\texttt{jam\_izin\_sakit} + \texttt{menit\_alfa} / 60{,}0$).
+        \item Mengevaluasi tiga penanda tegas (\textit{crisp flags}): (a) \texttt{flag\_do\_absen\_menit} jika $\texttt{menit\_alfa} + \texttt{menit\_telat} \ge 1900$ (Pasal 22 Ayat 2), (b) \texttt{flag\_larangan\_uas} jika terdapat MK dengan $\texttt{jumlah\_alfa\_pertemuan} / \texttt{jumlah\_pertemuan\_per\_semester} > 0{,}20$ (Pasal 22 Ayat 5), dan (c) \texttt{flag\_mengundurkan\_diri} jika terdapat 2 semester berturut-turut berstatus \texttt{TIDAK\_REGISTRASI} (Pasal 2 Ayat 4).
+    \end{itemize}
+    \item \textbf{Mesin Fuzzy Sugeno:} Mengimplementasikan fungsi \texttt{trapmf(x, a, b, c, d)} dan \texttt{trimf(x, a, b, c)}, mengevaluasi seluruh 243 rule menggunakan operator $\min$, menghitung $Z$ (\textit{weighted average}), serta memetakan ke 4 profil risiko.
+    \item \textbf{Penyimpanan Hasil:} Menyimpan seluruh nilai input, skor $Z$, label profil risiko, dan ketiga \textit{crisp flags} ke tabel \texttt{Hasil\_Analisis\_Risiko}.
+\end{enumerate}
+
+\section{Perhitungan Kelengkapan dan Matriks Seluruh 243 Rule}
+
+\textbf{Perhitungan Kelengkapan Jumlah Rule:}
+Dengan 5 variabel input fuzzy yang masing-masing memiliki 3 himpunan fuzzy, jumlah total kombinasi rule adalah:
+\[
+\text{Total Rule} = 3_{\text{IPK}} \times 3_{\text{IPS}} \times 3_{\text{Penalti}} \times 3_{\text{Cuti/Ulang}} \times 3_{\text{Absen}} = 3^5 = 243 \text{ rule}
+\]
+
+\textbf{Keterangan Singkatan:}
+IPK: \texttt{R} (Rendah), \texttt{C} (Cukup), \texttt{B} (Baik) $\mid$
+IPS: \texttt{R} (Rendah), \texttt{C} (Cukup), \texttt{B} (Baik) $\mid$
+Penalti: \texttt{A} (Aman), \texttt{W} (Waspada), \texttt{K} (Kritis) $\mid$
+Cuti/Ulang: \texttt{TP} (Tidak Pernah), \texttt{P} (Pernah), \texttt{BR} (Berulang) $\mid$
+Absen: \texttt{A} (Aman), \texttt{PR} (Peringatan), \texttt{K} (Kritis).
+
+\begin{longtable}{@{}cccccc l@{}}
+\caption{Matriks Lengkap 243 Kombinasi Rule Fuzzy Sugeno Orde-Nol} \\
+\toprule
+\textbf{No} & \textbf{IPK} & \textbf{IPS} & \textbf{Penalti} & \textbf{Cuti/Ulang} & \textbf{Absen} & \textbf{Output ($z$)} \\
+\midrule
+\endfirsthead
+
+\multicolumn{7}{c}{\textit{Lanjutan Tabel Matriks Rule}} \\
+\toprule
+\textbf{No} & \textbf{IPK} & \textbf{IPS} & \textbf{Penalti} & \textbf{Cuti/Ulang} & \textbf{Absen} & \textbf{Output ($z$)} \\
+\midrule
+\endhead
+
+\midrule
+\multicolumn{7}{r}{\textit{Bersambung ke halaman berikutnya}} \\
+\endfoot
+
+\bottomrule
+\endlastfoot
+
+1 & R & R & A & TP & A & Tinggi (100) \\
+2 & R & R & A & TP & PR & Tinggi (100) \\
+3 & R & R & A & TP & K & Tinggi (100) \\
+4 & R & R & A & P & A & Tinggi (100) \\
+5 & R & R & A & P & PR & Tinggi (100) \\
+6 & R & R & A & P & K & Tinggi (100) \\
+7 & R & R & A & BR & A & Tinggi (100) \\
+8 & R & R & A & BR & PR & Tinggi (100) \\
+9 & R & R & A & BR & K & Tinggi (100) \\
+10 & R & R & W & TP & A & Tinggi (100) \\
+11 & R & R & W & TP & PR & Tinggi (100) \\
+12 & R & R & W & TP & K & Tinggi (100) \\
+13 & R & R & W & P & A & Tinggi (100) \\
+14 & R & R & W & P & PR & Tinggi (100) \\
+15 & R & R & W & P & K & Tinggi (100) \\
+16 & R & R & W & BR & A & Tinggi (100) \\
+17 & R & R & W & BR & PR & Tinggi (100) \\
+18 & R & R & W & BR & K & Tinggi (100) \\
+19 & R & R & K & TP & A & Tinggi (100) \\
+20 & R & R & K & TP & PR & Tinggi (100) \\
+21 & R & R & K & TP & K & Tinggi (100) \\
+22 & R & R & K & P & A & Tinggi (100) \\
+23 & R & R & K & P & PR & Tinggi (100) \\
+24 & R & R & K & P & K & Tinggi (100) \\
+25 & R & R & K & BR & A & Tinggi (100) \\
+26 & R & R & K & BR & PR & Tinggi (100) \\
+27 & R & R & K & BR & K & Tinggi (100) \\
+28 & R & C & A & TP & A & Sedang (67) \\
+29 & R & C & A & TP & PR & Sedang (67) \\
+30 & R & C & A & TP & K & Tinggi (100) \\
+31 & R & C & A & P & A & Tinggi (100) \\
+32 & R & C & A & P & PR & Tinggi (100) \\
+33 & R & C & A & P & K & Tinggi (100) \\
+34 & R & C & A & BR & A & Tinggi (100) \\
+35 & R & C & A & BR & PR & Tinggi (100) \\
+36 & R & C & A & BR & K & Tinggi (100) \\
+37 & R & C & W & TP & A & Sedang (67) \\
+38 & R & C & W & TP & PR & Tinggi (100) \\
+39 & R & C & W & TP & K & Tinggi (100) \\
+40 & R & C & W & P & A & Tinggi (100) \\
+41 & R & C & W & P & PR & Tinggi (100) \\
+42 & R & C & W & P & K & Tinggi (100) \\
+43 & R & C & W & BR & A & Tinggi (100) \\
+44 & R & C & W & BR & PR & Tinggi (100) \\
+45 & R & C & W & BR & K & Tinggi (100) \\
+46 & R & C & K & TP & A & Tinggi (100) \\
+47 & R & C & K & TP & PR & Tinggi (100) \\
+48 & R & C & K & TP & K & Tinggi (100) \\
+49 & R & C & K & P & A & Tinggi (100) \\
+50 & R & C & K & P & PR & Tinggi (100) \\
+51 & R & C & K & P & K & Tinggi (100) \\
+52 & R & C & K & BR & A & Tinggi (100) \\
+53 & R & C & K & BR & PR & Tinggi (100) \\
+54 & R & C & K & BR & K & Tinggi (100) \\
+55 & R & B & A & TP & A & Rendah (33) \\
+56 & R & B & A & TP & PR & Sedang (67) \\
+57 & R & B & A & TP & K & Tinggi (100) \\
+58 & R & B & A & P & A & Sedang (67) \\
+59 & R & B & A & P & PR & Tinggi (100) \\
+60 & R & B & A & P & K & Tinggi (100) \\
+61 & R & B & A & BR & A & Tinggi (100) \\
+62 & R & B & A & BR & PR & Tinggi (100) \\
+63 & R & B & A & BR & K & Tinggi (100) \\
+64 & R & B & W & TP & A & Sedang (67) \\
+65 & R & B & W & TP & PR & Sedang (67) \\
+66 & R & B & W & TP & K & Tinggi (100) \\
+67 & R & B & W & P & A & Tinggi (100) \\
+68 & R & B & W & P & PR & Tinggi (100) \\
+69 & R & B & W & P & K & Tinggi (100) \\
+70 & R & B & W & BR & A & Tinggi (100) \\
+71 & R & B & W & BR & PR & Tinggi (100) \\
+72 & R & B & W & BR & K & Tinggi (100) \\
+73 & R & B & K & TP & A & Tinggi (100) \\
+74 & R & B & K & TP & PR & Tinggi (100) \\
+75 & R & B & K & TP & K & Tinggi (100) \\
+76 & R & B & K & P & A & Tinggi (100) \\
+77 & R & B & K & P & PR & Tinggi (100) \\
+78 & R & B & K & P & K & Tinggi (100) \\
+79 & R & B & K & BR & A & Tinggi (100) \\
+80 & R & B & K & BR & PR & Tinggi (100) \\
+81 & R & B & K & BR & K & Tinggi (100) \\
+82 & C & R & A & TP & A & Tinggi (100) \\
+83 & C & R & A & TP & PR & Tinggi (100) \\
+84 & C & R & A & TP & K & Tinggi (100) \\
+85 & C & R & A & P & A & Tinggi (100) \\
+86 & C & R & A & P & PR & Tinggi (100) \\
+87 & C & R & A & P & K & Tinggi (100) \\
+88 & C & R & A & BR & A & Tinggi (100) \\
+89 & C & R & A & BR & PR & Tinggi (100) \\
+90 & C & R & A & BR & K & Tinggi (100) \\
+91 & C & R & W & TP & A & Tinggi (100) \\
+92 & C & R & W & TP & PR & Tinggi (100) \\
+93 & C & R & W & TP & K & Tinggi (100) \\
+94 & C & R & W & P & A & Tinggi (100) \\
+95 & C & R & W & P & PR & Tinggi (100) \\
+96 & C & R & W & P & K & Tinggi (100) \\
+97 & C & R & W & BR & A & Tinggi (100) \\
+98 & C & R & W & BR & PR & Tinggi (100) \\
+99 & C & R & W & BR & K & Tinggi (100) \\
+100 & C & R & K & TP & A & Tinggi (100) \\
+101 & C & R & K & TP & PR & Tinggi (100) \\
+102 & C & R & K & TP & K & Tinggi (100) \\
+103 & C & R & K & P & A & Tinggi (100) \\
+104 & C & R & K & P & PR & Tinggi (100) \\
+105 & C & R & K & P & K & Tinggi (100) \\
+106 & C & R & K & BR & A & Tinggi (100) \\
+107 & C & R & K & BR & PR & Tinggi (100) \\
+108 & C & R & K & BR & K & Tinggi (100) \\
+109 & C & C & A & TP & A & Rendah (33) \\
+110 & C & C & A & TP & PR & Sedang (67) \\
+111 & C & C & A & TP & K & Tinggi (100) \\
+112 & C & C & A & P & A & Sedang (67) \\
+113 & C & C & A & P & PR & Tinggi (100) \\
+114 & C & C & A & P & K & Tinggi (100) \\
+115 & C & C & A & BR & A & Tinggi (100) \\
+116 & C & C & A & BR & PR & Tinggi (100) \\
+117 & C & C & A & BR & K & Tinggi (100) \\
+118 & C & C & W & TP & A & Sedang (67) \\
+119 & C & C & W & TP & PR & Sedang (67) \\
+120 & C & C & W & TP & K & Tinggi (100) \\
+121 & C & C & W & P & A & Tinggi (100) \\
+122 & C & C & W & P & PR & Tinggi (100) \\
+123 & C & C & W & P & K & Tinggi (100) \\
+124 & C & C & W & BR & A & Tinggi (100) \\
+125 & C & C & W & BR & PR & Tinggi (100) \\
+126 & C & C & W & BR & K & Tinggi (100) \\
+127 & C & C & K & TP & A & Tinggi (100) \\
+128 & C & C & K & TP & PR & Tinggi (100) \\
+129 & C & C & K & TP & K & Tinggi (100) \\
+130 & C & C & K & P & A & Tinggi (100) \\
+131 & C & C & K & P & PR & Tinggi (100) \\
+132 & C & C & K & P & K & Tinggi (100) \\
+133 & C & C & K & BR & A & Tinggi (100) \\
+134 & C & C & K & BR & PR & Tinggi (100) \\
+135 & C & C & K & BR & K & Tinggi (100) \\
+136 & C & B & A & TP & A & Rendah (33) \\
+137 & C & B & A & TP & PR & Rendah (33) \\
+138 & C & B & A & TP & K & Tinggi (100) \\
+139 & C & B & A & P & A & Sedang (67) \\
+140 & C & B & A & P & PR & Sedang (67) \\
+141 & C & B & A & P & K & Tinggi (100) \\
+142 & C & B & A & BR & A & Tinggi (100) \\
+143 & C & B & A & BR & PR & Tinggi (100) \\
+144 & C & B & A & BR & K & Tinggi (100) \\
+145 & C & B & W & TP & A & Rendah (33) \\
+146 & C & B & W & TP & PR & Sedang (67) \\
+147 & C & B & W & TP & K & Tinggi (100) \\
+148 & C & B & W & P & A & Sedang (67) \\
+149 & C & B & W & P & PR & Tinggi (100) \\
+150 & C & B & W & P & K & Tinggi (100) \\
+151 & C & B & W & BR & A & Tinggi (100) \\
+152 & C & B & W & BR & PR & Tinggi (100) \\
+153 & C & B & W & BR & K & Tinggi (100) \\
+154 & C & B & K & TP & A & Tinggi (100) \\
+155 & C & B & K & TP & PR & Tinggi (100) \\
+156 & C & B & K & TP & K & Tinggi (100) \\
+157 & C & B & K & P & A & Tinggi (100) \\
+158 & C & B & K & P & PR & Tinggi (100) \\
+159 & C & B & K & P & K & Tinggi (100) \\
+160 & C & B & K & BR & A & Tinggi (100) \\
+161 & C & B & K & BR & PR & Tinggi (100) \\
+162 & C & B & K & BR & K & Tinggi (100) \\
+163 & B & R & A & TP & A & Tinggi (100) \\
+164 & B & R & A & TP & PR & Tinggi (100) \\
+165 & B & R & A & TP & K & Tinggi (100) \\
+166 & B & R & A & P & A & Tinggi (100) \\
+167 & B & R & A & P & PR & Tinggi (100) \\
+168 & B & R & A & P & K & Tinggi (100) \\
+169 & B & R & A & BR & A & Tinggi (100) \\
+170 & B & R & A & BR & PR & Tinggi (100) \\
+171 & B & R & A & BR & K & Tinggi (100) \\
+172 & B & R & W & TP & A & Tinggi (100) \\
+173 & B & R & W & TP & PR & Tinggi (100) \\
+174 & B & R & W & TP & K & Tinggi (100) \\
+175 & B & R & W & P & A & Tinggi (100) \\
+176 & B & R & W & P & PR & Tinggi (100) \\
+177 & B & R & W & P & K & Tinggi (100) \\
+178 & B & R & W & BR & A & Tinggi (100) \\
+179 & B & R & W & BR & PR & Tinggi (100) \\
+180 & B & R & W & BR & K & Tinggi (100) \\
+181 & B & R & K & TP & A & Tinggi (100) \\
+182 & B & R & K & TP & PR & Tinggi (100) \\
+183 & B & R & K & TP & K & Tinggi (100) \\
+184 & B & R & K & P & A & Tinggi (100) \\
+185 & B & R & K & P & PR & Tinggi (100) \\
+186 & B & R & K & P & K & Tinggi (100) \\
+187 & B & R & K & BR & A & Tinggi (100) \\
+188 & B & R & K & BR & PR & Tinggi (100) \\
+189 & B & R & K & BR & K & Tinggi (100) \\
+190 & B & C & A & TP & A & Rendah (33) \\
+191 & B & C & A & TP & PR & Rendah (33) \\
+192 & B & C & A & TP & K & Tinggi (100) \\
+193 & B & C & A & P & A & Sedang (67) \\
+194 & B & C & A & P & PR & Sedang (67) \\
+195 & B & C & A & P & K & Tinggi (100) \\
+196 & B & C & A & BR & A & Tinggi (100) \\
+197 & B & C & A & BR & PR & Tinggi (100) \\
+198 & B & C & A & BR & K & Tinggi (100) \\
+199 & B & C & W & TP & A & Rendah (33) \\
+200 & B & C & W & TP & PR & Sedang (67) \\
+201 & B & C & W & TP & K & Tinggi (100) \\
+202 & B & C & W & P & A & Sedang (67) \\
+203 & B & C & W & P & PR & Tinggi (100) \\
+204 & B & C & W & P & K & Tinggi (100) \\
+205 & B & C & W & BR & A & Tinggi (100) \\
+206 & B & C & W & BR & PR & Tinggi (100) \\
+207 & B & C & W & BR & K & Tinggi (100) \\
+208 & B & C & K & TP & A & Tinggi (100) \\
+209 & B & C & K & TP & PR & Tinggi (100) \\
+210 & B & C & K & TP & K & Tinggi (100) \\
+211 & B & C & K & P & A & Tinggi (100) \\
+212 & B & C & K & P & PR & Tinggi (100) \\
+213 & B & C & K & P & K & Tinggi (100) \\
+214 & B & C & K & BR & A & Tinggi (100) \\
+215 & B & C & K & BR & PR & Tinggi (100) \\
+216 & B & C & K & BR & K & Tinggi (100) \\
+217 & B & B & A & TP & A & Aman (0) \\
+218 & B & B & A & TP & PR & Rendah (33) \\
+219 & B & B & A & TP & K & Tinggi (100) \\
+220 & B & B & A & P & A & Rendah (33) \\
+221 & B & B & A & P & PR & Sedang (67) \\
+222 & B & B & A & P & K & Tinggi (100) \\
+223 & B & B & A & BR & A & Tinggi (100) \\
+224 & B & B & A & BR & PR & Tinggi (100) \\
+225 & B & B & A & BR & K & Tinggi (100) \\
+226 & B & B & W & TP & A & Rendah (33) \\
+227 & B & B & W & TP & PR & Rendah (33) \\
+228 & B & B & W & TP & K & Tinggi (100) \\
+229 & B & B & W & P & A & Sedang (67) \\
+230 & B & B & W & P & PR & Sedang (67) \\
+231 & B & B & W & P & K & Tinggi (100) \\
+232 & B & B & W & BR & A & Tinggi (100) \\
+233 & B & B & W & BR & PR & Tinggi (100) \\
+234 & B & B & W & BR & K & Tinggi (100) \\
+235 & B & B & K & TP & A & Tinggi (100) \\
+236 & B & B & K & TP & PR & Tinggi (100) \\
+237 & B & B & K & TP & K & Tinggi (100) \\
+238 & B & B & K & P & A & Tinggi (100) \\
+239 & B & B & K & P & PR & Tinggi (100) \\
+240 & B & B & K & P & K & Tinggi (100) \\
+241 & B & B & K & BR & A & Tinggi (100) \\
+242 & B & B & K & BR & PR & Tinggi (100) \\
+243 & B & B & K & BR & K & Tinggi (100) \\
+\end{longtable}
+
+\appendix
+
+\section{Trigger SQL Server untuk Pengisian Nilai Mutu (Pasal 10 Ayat 1)}
+
+Trigger berikut secara otomatis mengisi kolom \texttt{huruf\_mutu} dan \texttt{angka\_mutu} pada tabel \texttt{Nilai\_Mata\_Kuliah} setiap kali data \texttt{nilai\_akhir} (rentang 0--100) dimasukkan atau diperbarui, sesuai skala nilai pada Pasal 10 Ayat (1).
+
+{\small
+\begin{verbatim}
+CREATE TRIGGER trg_Hitung_Nilai_Mutu
+ON Nilai_Mata_Kuliah
+AFTER INSERT, UPDATE
+AS
+BEGIN
+    SET NOCOUNT ON;
+
+    UPDATE n
+    SET
+        huruf_mutu = CASE
+            WHEN i.nilai_akhir >= 81.0 THEN 'A'
+            WHEN i.nilai_akhir >= 76.0 THEN 'A-'
+            WHEN i.nilai_akhir >= 72.0 THEN 'B+'
+            WHEN i.nilai_akhir >= 68.0 THEN 'B'
+            WHEN i.nilai_akhir >= 64.0 THEN 'B-'
+            WHEN i.nilai_akhir >= 60.0 THEN 'C+'
+            WHEN i.nilai_akhir >= 56.0 THEN 'C'
+            WHEN i.nilai_akhir >= 41.0 THEN 'D'
+            ELSE 'E'
+        END,
+        angka_mutu = CASE
+            WHEN i.nilai_akhir >= 81.0 THEN 4.0
+            WHEN i.nilai_akhir >= 76.0 THEN 3.7
+            WHEN i.nilai_akhir >= 72.0 THEN 3.3
+            WHEN i.nilai_akhir >= 68.0 THEN 3.0
+            WHEN i.nilai_akhir >= 64.0 THEN 2.7
+            WHEN i.nilai_akhir >= 60.0 THEN 2.3
+            WHEN i.nilai_akhir >= 56.0 THEN 2.0
+            WHEN i.nilai_akhir >= 41.0 THEN 1.0
+            ELSE 0.0
+        END
+    FROM Nilai_Mata_Kuliah n
+    INNER JOIN inserted i ON n.id_nilai = i.id_nilai;
+END;
+\end{verbatim}
+}
+
+\section{SQL Query Ekstraksi Data Evaluasi untuk Python}
+
+Query berikut mengambil seluruh 5 variabel input fuzzy (V1--V5) dan 3 \textit{crisp flags} untuk setiap mahasiswa langsung dari berkas database \texttt{.mdf} agar siap diproses oleh mesin Fuzzy Sugeno di Python.
+
+{\small
+\begin{verbatim}
+WITH Semester_Terakhir AS (
+    SELECT
+        r.nim,
+        r.id_riwayat,
+        r.semester_ke,
+        ISNULL(r.ips, 0.00) AS ips_terakhir,
+        CAST(r.jam_izin_sakit + (r.menit_alfa / 60.0) AS DECIMAL(5,2)) AS total_jam_absen,
+        (r.menit_alfa + r.menit_telat) AS total_menit_alfa_telat,
+        ROW_NUMBER() OVER (PARTITION BY r.nim ORDER BY r.semester_ke DESC) AS rn
+    FROM Riwayat_Semester r
+),
+Hitung_IPK AS (
+    SELECT
+        r.nim,
+        CAST(
+            SUM(mk.sks * n.angka_mutu) / NULLIF(SUM(mk.sks), 0)
+            AS DECIMAL(3,2)
+        ) AS ipk
+    FROM Riwayat_Semester r
+    INNER JOIN Nilai_Mata_Kuliah n ON r.id_riwayat = n.id_riwayat
+    INNER JOIN Mata_Kuliah mk ON n.kode_mk = mk.kode_mk
+    GROUP BY r.nim
+),
+Hitung_Penalti_Dan_UAS AS (
+    SELECT
+        st.nim,
+        SUM(
+            CASE
+                WHEN n.huruf_mutu = 'E' THEN 3
+                WHEN n.huruf_mutu = 'D' AND mk.kategori_mk IN ('MKKU', 'MPK') THEN 3
+                WHEN n.huruf_mutu = 'D' AND mk.kategori_mk = 'UMUM' THEN 1
+                ELSE 0
+            END
+        ) AS skor_penalti,
+        MAX(
+            CASE
+                WHEN (CAST(n.jumlah_alfa_pertemuan AS FLOAT) / mj.jumlah_pertemuan_per_semester) > 0.20
+                THEN 1 ELSE 0
+            END
+        ) AS flag_larangan_uas
+    FROM Semester_Terakhir st
+    INNER JOIN Mahasiswa m ON st.nim = m.nim
+    INNER JOIN Master_Jenjang mj ON m.id_jenjang = mj.id_jenjang
+    LEFT JOIN Nilai_Mata_Kuliah n ON st.id_riwayat = n.id_riwayat
+    LEFT JOIN Mata_Kuliah mk ON n.kode_mk = mk.kode_mk
+    WHERE st.rn = 1
+    GROUP BY st.nim
+),
+Hitung_Cuti_Mengulang AS (
+    SELECT
+        nim,
+        COUNT(*) AS jumlah_cuti_mengulang
+    FROM Riwayat_Semester
+    WHERE status_semester IN (
+        'MENGULANG', 'CUTI_NILAI', 'CUTI_ABSEN', 'CUTI_PERMINTAAN', 'TIDAK_REGISTRASI'
+    )
+    GROUP BY nim
+),
+Cek_Tidak_Registrasi_Beruntun AS (
+    SELECT
+        nim,
+        MAX(CASE
+            WHEN status_semester = 'TIDAK_REGISTRASI'
+             AND prev_status = 'TIDAK_REGISTRASI'
+            THEN 1 ELSE 0
+        END) AS flag_mengundurkan_diri
+    FROM (
+        SELECT
+            nim,
+            status_semester,
+            LAG(status_semester) OVER (PARTITION BY nim ORDER BY semester_ke) AS prev_status
+        FROM Riwayat_Semester
+    ) t
+    GROUP BY nim
+)
+SELECT
+    m.nim,
+    m.nama,
+    mj.nama_jenjang,
+    ISNULL(ipk.ipk, 0.00) AS v1_ipk,
+    st.ips_terakhir AS v2_ips_terakhir,
+    ISNULL(p.skor_penalti, 0) AS v3_skor_penalti,
+    ISNULL(cm.jumlah_cuti_mengulang, 0) AS v4_jumlah_cuti_mengulang,
+    st.total_jam_absen AS v5_jam_absen,
+    CASE WHEN st.total_menit_alfa_telat >= 1900 THEN 1 ELSE 0 END AS flag_do_absen_menit,
+    ISNULL(p.flag_larangan_uas, 0) AS flag_larangan_uas,
+    ISNULL(tr.flag_mengundurkan_diri, 0) AS flag_mengundurkan_diri
+FROM Mahasiswa m
+INNER JOIN Master_Jenjang mj ON m.id_jenjang = mj.id_jenjang
+INNER JOIN Semester_Terakhir st ON m.nim = st.nim AND st.rn = 1
+LEFT JOIN Hitung_IPK ipk ON m.nim = ipk.nim
+LEFT JOIN Hitung_Penalti_Dan_UAS p ON m.nim = p.nim
+LEFT JOIN Hitung_Cuti_Mengulang cm ON m.nim = cm.nim
+LEFT JOIN Cek_Tidak_Registrasi_Beruntun tr ON m.nim = tr.nim;
+\end{verbatim}
+}
+
+\end{document}
